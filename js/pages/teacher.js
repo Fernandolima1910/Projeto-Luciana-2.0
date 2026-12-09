@@ -184,53 +184,7 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
-      ` : '<div class="empty">Escolha uma turma para visualizar a chamada e gerenciar a frequência dos alunos.</div>'}
-    </div>
-    ${selected ? (() => {
-      const history = students.flatMap(s => Object.entries(s.attendanceByDate || {}).map(([day, status]) => ({ s, day, status }))).sort((a, b) => b.day.localeCompare(a.day));
-      return `
-        <div class="card history-card">
-          <div class="freq-header">
-            <div>
-              <b>Faltas e chamadas cadastradas anteriormente</b>
-              <p class="muted">Consulte os registros anteriores e altere a situação quando necessário. As mudanças atualizam o total de faltas.</p>
-            </div>
-            <span class="badge">${history.length} registro(s)</span>
-          </div>
-          ${history.length ? `
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th>Aluno</th>
-                    <th>Matrícula</th>
-                    <th>Situação registrada</th>
-                    <th>Alterar situação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${history.map(h => `
-                    <tr>
-                      <td>${h.day.split('-').reverse().join('/')}</td>
-                      <td>${h.s.name}</td>
-                      <td>${h.s.id}</td>
-                      <td><b>${h.status}</b></td>
-                      <td>
-                        <select onchange="changeHistoricalStatus('${h.s.id}','${h.day}',this.value)">
-                          <option value="P" ${h.status === 'P' ? 'selected' : ''}>P — Presente</option>
-                          <option value="F" ${h.status === 'F' ? 'selected' : ''}>F — Falta</option>
-                          <option value="J" ${h.status === 'J' ? 'selected' : ''}>J — Justificada</option>
-                        </select>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          ` : '<div class="empty">Ainda não existem chamadas anteriores cadastradas para esta turma. Os registros aparecerão aqui após salvar as chamadas.</div>'}
-        </div>`;
-    })() : ''}`;
+      ` : '<div class="empty">Escolha uma turma para visualizar a chamada e gerenciar a frequência dos alunos.</div>'}`;
   }
 
   if (p === 'turmas') {
