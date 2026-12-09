@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduManager • Acesso</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="login-body">
+    <div class="login-shell">
+        <section class="brand-panel">
+            <div class="brand">
+                <span class="brand-mark">E</span>
+                <span>EduManager</span>
+            </div>
+            <div>
+                <p class="eyebrow">GESTÃO ESCOLAR INTEGRADA</p>
+                <h1>Informação acadêmica<br>em um só lugar.</h1>
+                <p>Consulte dados, acompanhe o desempenho e organize a rotina escolar com mais facilidade.</p>
+            </div>
+            <small></small>
+        </section>
+        <section class="login-panel">
+            <span class="eyebrow">BEM-VINDO(A)</span>
+            <h2>Acessar o sistema</h2>
+            <p class="muted">Escolha seu perfil e entre na área correspondente.</p>
+            <form id="loginForm">
+                <label for="role">Perfil de acesso</label>
+                <select id="role">
+                    <option value="aluno">Aluno</option>
+                    <option value="professor">Professor</option>
+                    <option value="coordenador">Coordenador</option>
+                </select>
+                <label for="user">Usuário</label>
+                <input id="user" autocomplete="username" placeholder="Digite seu usuário" required>
+                <label for="pass">Senha</label>
+                <input id="pass" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
+                <button class="btn primary full" type="submit">Entrar no EduManager</button>
+                <div id="loginError" class="error"></div>
+            </form>
+        </section>
+    </div>
+
+    <!-- Carrega apenas o estado base e a autenticação -->
+    <script src="js/core/state.js"></script>
+    <script src="js/core/auth.js"></script>
+</body>
+</html>
