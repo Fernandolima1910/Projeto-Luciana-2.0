@@ -81,29 +81,29 @@ function selectFrequencyClass(value) {
   page();
 }
 
-function openAbsenceCredit(id) {
-  abonoStudentId = id;
-  const d = data();
-  const s = d.students.find(x => x.id === id);
-  if (!s) return;
+// function openAbsenceCredit(id) {
+//   abonoStudentId = id;
+//   const d = data();
+//   const s = d.students.find(x => x.id === id);
+//   if (!s) return;
 
-  const reason = prompt('Informe a justificativa/documento para abonar a falta de ' + s.name + ':');
-  if (!reason || !reason.trim()) return;
+//   const reason = prompt('Informe a justificativa/documento para abonar a falta de ' + s.name + ':');
+//   if (!reason || !reason.trim()) return;
 
-  s.absences = Math.max(0, s.absences - 1);
-  d.audit = d.audit || [];
-  d.audit.push('Abono de falta: ' + s.name + ' • ' + reason.trim());
-  save(d);
+//   s.absences = Math.max(0, s.absences - 1);
+//   d.audit = d.audit || [];
+//   d.audit.push('Abono de falta: ' + s.name + ' • ' + reason.trim());
+//   save(d);
 
-  addNotice(
-    s.id,
-    'Falta abonada',
-    'Uma falta foi abonada pela coordenação ou pelo professor responsável.'
-  );
+//   addNotice(
+//     s.id,
+//     'Falta abonada',
+//     'Uma falta foi abonada pela coordenação ou pelo professor responsável.'
+//   );
 
-  page();
-  alert('Falta abonada e registrada na auditoria.');
-}
+//   page();
+//   alert('Falta abonada e registrada na auditoria.');
+// }
 
 function changeHistoricalStatus(studentId, date, status) {
   const d = data();

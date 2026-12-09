@@ -109,7 +109,6 @@ function teacherPage(p, d) {
     const date = frequencyDate;
     const present = students.filter(s => frequencyStatus(s, date) === 'P').length;
     const absent = students.filter(s => frequencyStatus(s, date) === 'F').length;
-    const justified = students.filter(s => frequencyStatus(s, date) === 'J').length;
     const risk = students.filter(s => attendance(s) < 75).length;
     const q = typeof frequencySearch !== 'undefined' ? frequencySearch : '';
     const visible = students.filter(s => s.name.toLowerCase().includes(q.toLowerCase()));
@@ -118,7 +117,6 @@ function teacherPage(p, d) {
     <div class="grid">
       ${kpi('Presentes na aula', present, 'Atualizado a cada marcação')}
       ${kpi('Ausentes hoje', absent, 'Faltas registradas nesta chamada')}
-      ${kpi('Faltas justificadas', justified, 'Não são contabilizadas como falta')}
       ${kpi('Alunos em risco', risk, 'Frequência abaixo de 75%')}
     </div>
     <div class="card toolbar frequency-toolbar">
@@ -144,7 +142,7 @@ function teacherPage(p, d) {
       <div class="freq-header">
         <div>
           <b>${selected ? selected + ' • Controle de chamada' : 'Selecione uma turma'}</b>
-          <p class="muted">Legenda: P = Presente • F = Falta • J = Justificada</p>
+          <p class="muted">Legenda: P = Presente • F = Falta </p>
         </div>
         <span class="badge">Cabeçalho fixo na rolagem</span>
       </div>
@@ -158,7 +156,6 @@ function teacherPage(p, d) {
                 <th>Faltas totais</th>
                 <th>% Frequência</th>
                 <th>Situação</th>
-                <th>Abono</th>
               </tr>
             </thead>
             <tbody id="frequencyRows">
@@ -176,13 +173,12 @@ function teacherPage(p, d) {
                       <div class="att-group">
                         <button class="att-btn ${status === 'P' ? 'active-P' : ''}" onclick="setFrequencyStatus('${s.id}','P')">P</button>
                         <button class="att-btn ${status === 'F' ? 'active-F' : ''}" onclick="setFrequencyStatus('${s.id}','F')">F</button>
-                        <button class="att-btn ${status === 'J' ? 'active-J' : ''}" onclick="setFrequencyStatus('${s.id}','J')">J</button>
+                        
                       </div>
                     </td>
                     <td><b>${s.absences}</b> / 40 aulas</td>
                     <td><b>${a}%</b></td>
                     <td>${badge}</td>
-                    <td><button class="btn outline btn-small" onclick="openAbsenceCredit('${s.id}')">Abonar falta</button></td>
                   </tr>`;
               }).join('')}
             </tbody>
