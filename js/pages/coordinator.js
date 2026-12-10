@@ -8,8 +8,8 @@ function coordPage(p, d) {
     return head('Cadastro centralizado de alunos', 'Consulte e cadastre estudantes no sistema.') + `
     <div class="card">
       <form id="studentForm" class="toolbar">
-        <input id="newName" placeholder="Nome do aluno" required>
-        <input id="newId" placeholder="Matrícula" required>
+        <input id="newName" type="text" placeholder="Nome completo do aluno" maxlength="100" autocomplete="name" required>
+        <input id="newId" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" placeholder="Matrícula" required>
         <button class="btn primary">Adicionar aluno</button>
       </form>
       <div class="table-wrap">
