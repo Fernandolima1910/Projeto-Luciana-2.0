@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 /**
  * TELAS DO PERFIL PROFESSOR
  * Rotas disponíveis: #inicio, #turmas, #notas, #frequencia
@@ -266,7 +265,6 @@ function teacherPage(p, d) {
     <a class="btn outline" href="#notas">Lançar notas</a>
     <a class="btn outline" href="#frequencia">Frequência</a>
   </div>`;
-=======
 /**
  * TELAS DO PERFIL PROFESSOR
  * Rotas disponíveis: #inicio, #turmas, #notas, #frequencia
@@ -489,5 +487,4 @@ function teacherPage(p, d) {
     <a class="btn outline" href="#notas">Lançar notas</a>
     <a class="btn outline" href="#frequencia">Frequência</a>
   </div>`;
->>>>>>> origin/main
 }
