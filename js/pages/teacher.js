@@ -171,9 +171,8 @@ function teacherPage(p, d) {
                     </td>
                     <td>
                       <div class="att-group">
-                        <button class="att-btn ${status === 'P' ? 'active-P' : ''}" onclick="setFrequencyStatus('${s.id}','P')">P</button>
-                        <button class="att-btn ${status === 'F' ? 'active-F' : ''}" onclick="setFrequencyStatus('${s.id}','F')">F</button>
-                        
+                      <button class="att-btn ${status === 'P' ? 'active-P' : ''}"onclick="setFrequencyStatus('${s.id}', 'P')">P</button>
+                      <button class="att-btn ${status === 'F' ? 'active-F' : ''}"onclick="setFrequencyStatus('${s.id}', 'F')">F</button>
                       </div>
                     </td>
                     <td><b>${s.absences}</b> / 40 aulas</td>

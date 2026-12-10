@@ -2,6 +2,10 @@
  * AÇÕES DE FREQUÊNCIA E CHAMADA
  * Marcação diária (P/F/J), abono de falta, filtros e edição de histórico.
  */
+//
+
+//objeto que armazena temporariamente as frequências;
+let pendingFrequency = {};
 
 function filterFrequencyRows() {
   const q = frequencySearch.toLowerCase();
@@ -11,66 +15,79 @@ function filterFrequencyRows() {
 }
 
 function frequencyStatus(student, date = frequencyDate) {
-  return (student.attendanceByDate || {})[date] || '—';
+  const pending = pendingFrequency[date];
+
+  if (pending && pending[student.id] !== undefined) {
+    return pending[student.id];
+  }
+
+  return (student.attendanceByDate || {})[date] || 'P';
 }
 
+
 function setFrequencyStatus(id, status) {
-  const d = data();
-  const s = d.students.find(x => x.id === id);
-  if (!s) return;
-
-  s.attendanceByDate = s.attendanceByDate || {};
-  const old = s.attendanceByDate[frequencyDate] || '—';
-  if (old === status) return;
-
-  if (old === 'F') s.absences = Math.max(0, s.absences - 1);
-  if (status === 'F') s.absences += 1;
-  s.attendanceByDate[frequencyDate] = status;
-
-  d.audit = d.audit || [];
-  d.audit.push('Frequência atualizada: ' + s.name + ' • ' + frequencyDate + ' • ' + old + ' → ' + status);
-  save(d);
-
-  addNotice(
-    s.id,
-    'Frequência atualizada',
-    'O registro de frequência do dia ' + frequencyDate.split('-').reverse().join('/') + ' foi atualizado para ' + (status === 'P' ? 'Presente' : status === 'F' ? 'Falta' : 'Justificada') + '.'
-  );
+  // Verifica se já existe um objeto para essa data
+  if (!pendingFrequency[frequencyDate]) {
+    pendingFrequency[frequencyDate] = {};
+  }
+  // Armazena a frequência temporariamente
+  pendingFrequency[frequencyDate][id] = status;
+  // Atualiza a página
   page();
 }
 
 function markAllPresent() {
+  if (!pendingFrequency[frequencyDate]) {
+    pendingFrequency[frequencyDate] = {};
+  }
   const d = data();
-  const students = d.students.filter(x => x.class === frequencySelectedClass);
-
+  const students = d.students.filter(
+    x => x.class === frequencySelectedClass
+  );
   students.forEach(s => {
-    s.attendanceByDate = s.attendanceByDate || {};
-    const old = s.attendanceByDate[frequencyDate] || '—';
-    if (old === 'F') s.absences = Math.max(0, s.absences - 1);
-    s.attendanceByDate[frequencyDate] = 'P';
+    pendingFrequency[frequencyDate][s.id] = 'P';
   });
-
-  save(d);
-  students.forEach(s => {
-    addNotice(
-      s.id,
-      'Frequência atualizada',
-      'Sua presença foi registrada na aula do dia ' + frequencyDate.split('-').reverse().join('/') + '.'
-    );
-  });
-
   page();
-  alert('Todos os alunos foram marcados como presentes.');
 }
 
 function saveFrequency() {
   const d = data();
+  const students = d.students.filter(
+    x => x.class === frequencySelectedClass
+  );
+  students.forEach(s => {
+    const status = pendingFrequency[frequencyDate]?.[s.id];
+    if (status === undefined) return;
+    s.attendanceByDate = s.attendanceByDate || {};
+    const old = s.attendanceByDate[frequencyDate] || 'P';
+    if (old === status) return;
+    if (old === 'F') {
+      s.absences = Math.max(0, s.absences - 1);
+    }
+    if (status === 'F') {
+      s.absences += 1;
+    }
+    s.attendanceByDate[frequencyDate] = status;
+    addNotice(
+      s.id,
+      'Frequência atualizada',
+      'Sua frequência do dia ' +
+      frequencyDate.split('-').reverse().join('/') +
+      ' foi atualizada.'
+    );
+  });
   d.audit = d.audit || [];
-  d.audit.push('Chamada registrada: ' + frequencySelectedClass + ' • ' + frequencyDate);
+  d.audit.push(
+    'Chamada registrada: ' +
+    frequencySelectedClass +
+    ' • ' +
+    frequencyDate
+  );
   save(d);
+  delete pendingFrequency[frequencyDate];
   alert('Frequência registrada com sucesso.');
+  page();
 }
-
 function changeFrequencyDate(value) {
   frequencyDate = value;
   page();
@@ -104,33 +121,6 @@ function selectFrequencyClass(value) {
 //   page();
 //   alert('Falta abonada e registrada na auditoria.');
 // }
-
-function changeHistoricalStatus(studentId, date, status) {
-  const d = data();
-  const s = d.students.find(x => x.id === studentId);
-  if (!s) return;
-
-  s.attendanceByDate = s.attendanceByDate || {};
-  const old = s.attendanceByDate[date] || '—';
-  if (old === status) return;
-
-  if (old === 'F') s.absences = Math.max(0, s.absences - 1);
-  if (status === 'F') s.absences += 1;
-  s.attendanceByDate[date] = status;
-
-  d.audit = d.audit || [];
-  d.audit.push('Alteração de frequência: ' + s.name + ' • ' + date + ' • ' + old + ' → ' + status);
-  save(d);
-
-  addNotice(
-    s.id,
-    'Frequência atualizada',
-    'Um registro de frequência do dia ' + date.split('-').reverse().join('/') + ' foi alterado.'
-  );
-
-  page();
-  alert('Registro de frequência atualizado.');
-}
 
 function changeAbs(id, n) {
   const d = data();
