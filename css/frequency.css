@@ -1,3 +1,199 @@
+<<<<<<< HEAD
+/**
+ * TELA DE FREQUÊNCIA (PERFIL PROFESSOR)
+ * Barra de filtros da chamada, botões P/F/J e tabela de histórico.
+ */
+/* Aqui e o começo que eu criei o botão, são os detalhes dele */
+:root {
+  /* === AJUSTE AQUI === */
+  --fab-size: 56px;
+  --fab-bottom: 24px;
+  --fab-right: 24px;
+  --fab-bg: #2563eb;
+  --fab-bg-hover: #1d4ed8;
+  --fab-color: #ffffff;
+  --fab-z-index: 9999;
+}
+
+/* Evita que o botão flutuante cubra a última linha da tabela */
+#sessao_notas {
+  margin-bottom: calc(var(--fab-size) + var(--fab-bottom) + 16px);
+}
+
+.fab-btn {
+  position: fixed;
+  bottom: var(--fab-bottom);
+  right: var(--fab-right);
+  z-index: var(--fab-z-index);
+
+  width: var(--fab-size);
+  height: var(--fab-size);
+  border-radius: 50%;
+  border: none;
+
+  background-color: var(--fab-bg);
+  color: var(--fab-color);
+  font-size: 22px;
+  line-height: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fab-btn:hover {
+  background-color: var(--fab-bg-hover);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.fab-btn:active {
+  transform: translateY(0) scale(0.95);
+}
+
+.fab-btn:focus-visible {
+  outline: 2px solid var(--fab-color);
+  outline-offset: 3px;
+}
+.frequency-toolbar {
+  align-items: flex-end;
+  padding: 17px;
+  margin-bottom: 16px;
+  
+}
+/* Essa e o final da parte criada por mim para gerar o botão */
+.frequency-toolbar .field {
+  min-width: 165px;
+  flex: 1;
+  margin: 0;
+}
+
+.frequency-toolbar .field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.frequency-toolbar .field input,
+.frequency-toolbar .field select {
+  width: 100%;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 11px;
+  background: #fff;
+  margin-top: 0;
+}
+
+.frequency-toolbar .search-field {
+  min-width: 210px;
+  flex: 1.4;
+}
+
+.freq-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.freq-header p {
+  margin-top: 4px;
+}
+
+.freq-table {
+  max-height: 520px;
+}
+
+.freq-table table {
+  min-width: 850px;
+}
+
+.freq-table th {
+  top: 0;
+  z-index: 2;
+}
+
+.student-id {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+/* Botões de chamada (P, F, J) */
+.att-group {
+  display: flex;
+  gap: 5px;
+}
+
+.att-btn {
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.att-btn.active-P {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.att-btn.active-F {
+  background: #fee2e2;
+  border-color: #dc2626;
+  color: #991b1b;
+}
+
+.att-btn.active-J {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+/* Histórico de chamadas */
+.history-card {
+  margin-top: 18px;
+}
+
+.history-card select {
+  min-width: 190px;
+  padding: 9px 10px;
+  border: 1px solid var(--border, #d8dee8);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+
+/* Responsividade da frequência */
+@media (max-width: 700px) {
+  .frequency-toolbar {
+    align-items: stretch;
+  }
+
+  .frequency-toolbar .field,
+  .frequency-toolbar .search-field {
+    min-width: 100%;
+  }
+
+  .freq-header {
+    flex-direction: column;
+  }
+
+  .frequency-toolbar .btn {
+    width: 100%;
+  }
+=======
 /**
  * TELA DE FREQUÊNCIA (PERFIL PROFESSOR)
  * Barra de filtros da chamada, botões P/F/J e tabela de histórico.
@@ -136,4 +332,5 @@
   .frequency-toolbar .btn {
     width: 100%;
   }
+>>>>>>> origin/main
 }

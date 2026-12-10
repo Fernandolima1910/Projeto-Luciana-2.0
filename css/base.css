@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * BASE, VARIÁVEIS E RESET
  * Altere as cores do sistema inteiro editando apenas as variáveis no :root.
@@ -35,4 +36,43 @@ button,
 input,
 select {
   font: inherit;
+=======
+/**
+ * BASE, VARIÁVEIS E RESET
+ * Altere as cores do sistema inteiro editando apenas as variáveis no :root.
+ */
+
+:root {
+  --primary: #1e3a8a;
+  --primary2: #172e6e;
+  --accent: #2563eb;
+  --green: #16a34a;
+  --bg: #f1f5f9;
+  --surface: #fff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --red: #dc2626;
+  --amber: #d97706;
+  --sidebar: 250px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Inter, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+button,
+input,
+select {
+  font: inherit;
+>>>>>>> origin/main
 }
