@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * PONTO DE ENTRADA DO CSS
  * Importa os módulos na ordem correta de prioridade.
@@ -10,4 +11,18 @@
 @import './components.css';
 @import './layout.css';
 @import './login.css';
+=======
+/**
+ * PONTO DE ENTRADA DO CSS
+ * Importa os módulos na ordem correta de prioridade.
+ * Não escreva estilos soltos aqui; coloque no arquivo correspondente.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@import './base.css';
+@import './components.css';
+@import './layout.css';
+@import './login.css';
+>>>>>>> origin/main
 @import './frequency.css';
