@@ -64,6 +64,9 @@ function data() {
 
   // Compatibilidade: migra campos soltos (n1, n2, n3) para o objeto grades
   d.students.forEach(s => {
+    s.email = s.email || '';
+    s.phone = s.phone || '';
+    s.address = s.address || '';
     s.grades = s.grades || {};
     if (s.grades.n1 === undefined && s.n1 !== undefined) s.grades.n1 = s.n1;
     if (s.grades.n2 === undefined && s.n2 !== undefined) s.grades.n2 = s.n2;

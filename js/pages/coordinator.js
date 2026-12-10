@@ -8,9 +8,16 @@ function coordPage(p, d) {
     return head('Cadastro centralizado de alunos', 'Consulte e cadastre estudantes no sistema.') + `
     <div class="card">
       <form id="studentForm" class="toolbar">
-        <input id="newName" type="text" placeholder="Nome completo do aluno" maxlength="100" autocomplete="name" required>
-        <input id="newId" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="20" placeholder="Matrícula" required>
-        <button class="btn primary">Adicionar aluno</button>
+        <input id="newName" type="text" placeholder="Nome completo do aluno" required>
+        <input id="newId" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="Matrícula" required>
+        <input id="newCourse" type="text" placeholder="Curso" required>
+        <input id="newEmail" type="email" placeholder="E-mail">
+        <input id="newPhone" type="tel" placeholder="Contato / Telefone">
+        <input id="newAddress" type="text" placeholder="Endereço">
+
+        <button class="btn primary" type="submit">
+            Adicionar aluno
+        </button>
       </form>
       <div class="table-wrap">
         <table>
@@ -19,6 +26,9 @@ function coordPage(p, d) {
               <th>Matrícula</th>
               <th>Nome</th>
               <th>Curso</th>
+              <th>E-mail</th>
+              <th>Contato</th>
+              <th>Endereço</th>
               <th>Frequência</th>
               <th>Média</th>
             </tr>
@@ -29,6 +39,9 @@ function coordPage(p, d) {
                 <td>${s.id}</td>
                 <td>${s.name}</td>
                 <td>${s.course}</td>
+                <td>${s.email || '—'}</td>
+                <td>${s.phone || '—'}</td>
+                <td>${s.address || '—'}</td>
                 <td>${attendance(s)}%</td>
                 <td>${average(s)}</td>
               </tr>

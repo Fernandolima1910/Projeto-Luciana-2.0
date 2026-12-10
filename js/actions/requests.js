@@ -9,7 +9,7 @@ function normalizeStudentName(name) {
 }
 
 // Valida os dados recebidos no cadastro.
-function validateStudentData(id, name, students) {
+function validateStudentData(id, name, students, course, email, phone) {
 
     const errors = [];
 
@@ -21,8 +21,7 @@ function validateStudentData(id, name, students) {
     }
 
     // Validação do nome.
-    const validNamePattern =
-        /^[\p{L}\p{M}]+(?:[ '\u2019.-][\p{L}\p{M}]+)*$/u;
+    const validNamePattern = /^[\p{L}\p{M}]+(?:[ '\u2019.-][\p{L}\p{M}]+)*$/u;
 
     if (!name) {
         errors.push('Informe o nome do aluno.');
@@ -30,6 +29,21 @@ function validateStudentData(id, name, students) {
         errors.push('O nome deve conter somente letras e separadores válidos.');
     } else if (name.replace(/[^\p{L}\p{M}]/gu, '').length < 2) {
         errors.push('O nome deve possuir pelo menos duas letras.');
+    }
+
+    // Validação do curso.
+    if (!course) {
+        errors.push('Informe o curso do aluno.');
+    }
+
+    // Validação do e-mail, caso informado.
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errors.push('Informe um endereço de e-mail válido.');
+    }
+
+    // Validação do contato, caso informado.
+    if (phone && !/^\+?[\d\s().-]{10,20}$/.test(phone)) {
+        errors.push('Informe um telefone válido.');
     }
 
     // Verifica se a matrícula já está cadastrada.
@@ -40,8 +54,11 @@ function validateStudentData(id, name, students) {
 }
 
 // Cria um objeto padronizado para o novo aluno.
-function createStudent(id, name) {
-    return { id: id, name: name, course: 'Não informado', class: '—', grades: {}, absences: 0, attendanceByDate: {}};
+function createStudent(id, name, course, email, phone, address) {
+    return {
+        id: id, name: name, course: course, email: email, phone: phone, address: address,
+        class: '—', grades: {}, absences: 0, attendanceByDate: {}
+    };
 }
 
 function finishRequest(id) {
@@ -69,28 +86,39 @@ function finishRequest(id) {
 
 // Delegação de eventos para formulários injetados dinamicamente no DOM
 document.addEventListener('submit', e => {
+  
   // Cadastro de novo aluno (Perfil Coordenador)
   if (e.target.id === 'studentForm') {
       e.preventDefault();
       const d = data();
+      
       // Captura e normaliza as informações.
       const id = $('#newId').value.trim();
       const name = normalizeStudentName($('#newName').value);
+      const course = $('#newCourse').value.trim();
+      const email = $('#newEmail').value.trim();
+      const phone = $('#newPhone').value.trim();
+      const address = $('#newAddress').value.trim();
+      
       // Executa todas as validações.
-      const errors = validateStudentData(id, name, d.students);
+      const errors = validateStudentData(id, name, d.students, course, email, phone);
       if (errors.length > 0) {
           alert(errors.join('\n'));
           return;
       }
       // Cria o aluno com estrutura padronizada.
-      const newStudent = createStudent(id, name);
+      const newStudent = createStudent(id, name, course, email, phone, address);
+      
       // Adiciona o aluno à lista.
       d.students.push(newStudent);
+      
       // Registra a operação.
       d.audit = d.audit || [];
       d.audit.push('Aluno cadastrado: ' + name + ' • ' + id);
+      
       // Persiste os dados.
       save(d);
+      
       // Atualiza a interface.
       page();
       alert('Aluno cadastrado com sucesso.');
