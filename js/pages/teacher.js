@@ -19,14 +19,16 @@ function teacherPage(p, d) {
           ${classes.map(c => `<option value="${c}" ${selected === c ? 'selected' : ''}>${c}</option>`).join('')}
         </select>
       </div>
+
       ${selected ? `
         <div class="page-head">
           <div>
             <h3 class="section-title">Avaliações da turma ${selected}</h3>
             <p class="muted">Cada avaliação possui um peso próprio no cálculo da média.</p>
           </div>
-          <button class="btn primary" onclick="addAssessment()">+ Adicionar avaliação</button>
+          <button class="btn primary" onclick="openAssessmentForm()">+ Adicionar avaliação</button>
         </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -43,8 +45,8 @@ function teacherPage(p, d) {
                   <td>${a.weight}</td>
                   <td>
                     <div class="actions">
-                      <button class="btn outline btn-small" onclick="editAssessment('${a.id}')">Editar</button>
-                      <button class="btn danger btn-small" onclick="deleteAssessment('${a.id}')">Excluir</button>
+                      <button class="btn outline btn-small" onclick="openAssessmentForm('${a.id}')">Editar</button>
+                      <button class="btn danger btn-small" onclick="openDeleteAssessment('${a.id}')">Excluir</button>
                     </div>
                   </td>
                 </tr>
@@ -57,6 +59,7 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
+
         <div class="table-wrap" id="sessao_notas">
           <table>
             <thead>
@@ -92,12 +95,65 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
-        
+
         <button type="button" class="fab-btn" id="btnFlutuanteNotas" aria-label="Salvar notas" onclick="saveGrades()">💾</button>
         <p class="hint"></p>
         <p class="hint"></p>
+
       ` : '<p class="muted">Selecione uma turma para visualizar e atualizar as notas dos alunos.</p>'}
+    </div>
+
+    <!-- Card DE AVALIAÇÕES -->
+    <div class="modal-overlay" id="assessmentForm" style="display:none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="assessmentFormTitle">Nova avaliação</h3>
+          <button type="button" class="modal-close" onclick="closeAssessmentForm()">×</button>
+        </div>
+
+        <div class="field">
+          <label for="assessmentName">Nome da avaliação</label>
+          <input type="text" id="assessmentName" placeholder="Ex: Prova 1">
+        </div>
+
+        <div class="field">
+          <label for="assessmentWeight">Peso da avaliação</label>
+          <input type="number" id="assessmentWeight" min="0.1" step="0.1" placeholder="Ex: 2">
+        </div>
+
+        <input type="hidden" id="assessmentId">
+
+        <div class="modal-actions">
+          <button class="btn outline" onclick="closeAssessmentForm()">Cancelar</button>
+          <button class="btn primary" onclick="saveAssessmentForm()">Salvar avaliação</button>
+        </div>
+      </div>
+    </div>
+    <!-- Card DE EXCLUSÃO DE AVALIAÇÃO -->
+    <div class="modal-overlay" id="deleteAssessmentModal" style="display:none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Excluir avaliação</h3>
+          <button type="button" class="modal-close" onclick="closeDeleteAssessment()">×</button>
+        </div>
+
+        <p>Tem certeza de que deseja excluir esta avaliação?</p>
+
+        <p class="muted" id="deleteAssessmentName"></p>
+
+        <p class="muted">
+          As notas vinculadas a esta avaliação também serão excluídas.
+        </p>
+
+        <input type="hidden" id="deleteAssessmentId">
+
+        <div class="modal-actions">
+          <button class="btn outline" onclick="closeDeleteAssessment()">Cancelar</button>
+          <button class="btn danger" onclick="confirmDeleteAssessment()">Excluir avaliação</button>
+        </div>
+      </div>
     </div>`;
+    
   }
   if (p === 'frequencia') {
     const classes = [...new Set(d.students.map(s => s.class).filter(c => c && c !== '—'))];
