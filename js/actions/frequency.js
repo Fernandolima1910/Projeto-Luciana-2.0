@@ -144,7 +144,7 @@ function changeAbs(id, n) {
  * Marcação diária (P/F/J), abono de falta, filtros e edição de histórico.
  */
 //
-
+}
 //objeto que armazena temporariamente as frequências;
 let pendingFrequency = {};
 
