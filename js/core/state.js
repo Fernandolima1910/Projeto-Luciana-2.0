@@ -33,6 +33,7 @@ const defaultAssessments = [
 
 // Estado temporário da interface (mantém filtros selecionados ao re-renderizar)
 let frequencySelectedClass = '';
+let frequencySelectedSubject = '';
 let gradeSelectedClass = '';
 let frequencyDate = '2026-12-06';
 let frequencySearch = '';
@@ -80,3 +81,9 @@ function data() {
 function save(d) {
   localStorage.setItem(KEY, JSON.stringify(d));
 }
+
+//Dados das turmas e disciplinas
+const classSubjects = {
+  'Desenvolvimento Web Mobile': ['Análise e Levantamento de Requisitos', 'Programação Mobile'],
+  'Marketing e Mídias Sociais': ['Estratégia Digital e Métricas', 'Gestão de Conteúdo']
+};

@@ -103,9 +103,12 @@ function teacherPage(p, d) {
     const classes = [...new Set(d.students.map(s => s.class).filter(c => c && c !== '—'))];
     const selected = classes.includes(frequencySelectedClass) ? frequencySelectedClass : '';
     const students = selected ? d.students.filter(s => s.class === selected) : [];
+    const courses = [...new Set(students.map(s => s.course).filter(Boolean))];
+    const subjects = [...new Set(courses.flatMap(course => classSubjects[course] || []))];
+    const selectedSubject = subjects.includes(frequencySelectedSubject) ? frequencySelectedSubject : '';
     const date = frequencyDate;
-    const present = students.filter(s => frequencyStatus(s, date) === 'P').length;
-    const absent = students.filter(s => frequencyStatus(s, date) === 'F').length;
+    const present = selectedSubject ? students.filter(s => frequencyStatus(s, date) === 'P').length : 0;
+    const absent = selectedSubject ? students.filter(s => frequencyStatus(s, date) === 'F').length : 0;
     const risk = students.filter(s => attendance(s) < 75).length;
     const q = typeof frequencySearch !== 'undefined' ? frequencySearch : '';
     const visible = students.filter(s => s.name.toLowerCase().includes(q.toLowerCase()));
@@ -125,6 +128,22 @@ function teacherPage(p, d) {
         </select>
       </div>
       <div class="field">
+        <label for="frequencySubject">Disciplina</label>
+        <select
+          id="frequencySubject"
+          onchange="selectFrequencySubject(this.value)"
+          ${selected ? '' : 'disabled'} >
+          <option value="">Selecione uma disciplina</option>
+          ${subjects.map(subject => `
+            <option
+              value="${subject}"
+              ${selectedSubject === subject ? 'selected' : ''} >
+              ${subject}
+            </option>
+          `).join('')}
+        </select>
+      </div>
+      <div class="field">
         <label for="frequencyDate">Data da aula</label>
         <input id="frequencyDate" type="date" value="${date}" onchange="changeFrequencyDate(this.value)">
       </div>
@@ -132,18 +151,18 @@ function teacherPage(p, d) {
         <label for="frequencySearch">Filtrar aluno por nome</label>
         <input id="frequencySearch" type="text" placeholder="Digite o nome do aluno..." value="${q}" oninput="frequencySearch=this.value;filterFrequencyRows()">
       </div>
-      <button class="btn outline" onclick="markAllPresent()" ${selected ? '' : 'disabled'}>✓ Todos presentes</button>
-      <button class="btn primary" onclick="saveFrequency()" ${selected ? '' : 'disabled'}>💾 Registrar chamada</button>
+      <button class="btn outline"onclick="markAllPresent()" ${selected && selectedSubject ? '' : 'disabled'}> ✓ Todos presentes</button>
+      <button class="btn primary"onclick="saveFrequency()" ${selected && selectedSubject ? '' : 'disabled'}> 💾 Registrar chamada</button>
     </div>
     <div class="card">
       <div class="freq-header">
         <div>
-          <b>${selected ? selected + ' • Controle de chamada' : 'Selecione uma turma'}</b>
+          <b>${selected && selectedSubject ? selected + ' • ' + selectedSubject : 'Selecione uma turma e disciplina'}</b>
           <p class="muted">Legenda: P = Presente • F = Falta </p>
         </div>
         <span class="badge">Cabeçalho fixo na rolagem</span>
       </div>
-      ${selected ? `
+      ${selected && selectedSubject ? `
         <div class="table-wrap freq-table">
           <table>
             <thead>
@@ -180,7 +199,7 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
-      ` : '<div class="empty">Escolha uma turma para visualizar a chamada e gerenciar a frequência dos alunos.</div>'}`;
+      ` : '<div class="empty">Escolha uma turma e uma disciplina para visualizar a chamada.</div>'}`;
   }
 
   if (p === 'turmas') {
