@@ -57,14 +57,13 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" id="sessao_notas">
           <table>
             <thead>
               <tr>
                 <th>Aluno</th>
                 ${assessments.map(a => `<th>${a.name}<br><small>Peso ${a.weight}</small></th>`).join('')}
                 <th>Média</th>
-                <th>Ação</th>
               </tr>
             </thead>
             <tbody>
@@ -88,14 +87,13 @@ function teacherPage(p, d) {
                     </td>
                   `).join('')}
                   <td><b>${average(s)}</b></td>
-                  <td>
-                    <button class="btn primary btn-small" onclick="saveGrades('${s.id}')">Salvar</button>
-                  </td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
         </div>
+        
+        <button type="button" class="fab-btn" id="btnFlutuanteNotas" aria-label="Salvar notas" onclick="saveGrades()">💾</button>
         <p class="hint"></p>
         <p class="hint"></p>
       ` : '<p class="muted">Selecione uma turma para visualizar e atualizar as notas dos alunos.</p>'}
@@ -160,10 +158,10 @@ function teacherPage(p, d) {
             </thead>
             <tbody id="frequencyRows">
               ${visible.map(s => {
-                const a = attendance(s);
-                const status = frequencyStatus(s, date);
-                const badge = a < 75 ? '<span class="badge bad">Risco de reprovação</span>' : a < 82 ? '<span class="badge warn">Atenção</span>' : '<span class="badge good">Regular</span>';
-                return `
+      const a = attendance(s);
+      const status = frequencyStatus(s, date);
+      const badge = a < 75 ? '<span class="badge bad">Risco de reprovação</span>' : a < 82 ? '<span class="badge warn">Atenção</span>' : '<span class="badge good">Regular</span>';
+      return `
                   <tr class="frequency-row">
                     <td>
                       <b>${s.name}</b>
@@ -180,15 +178,15 @@ function teacherPage(p, d) {
                     <td><b>${a}%</b></td>
                     <td>${badge}</td>
                   </tr>`;
-              }).join('')}
+    }).join('')}
             </tbody>
           </table>
         </div>
       ` : '<div class="empty">Escolha uma turma para visualizar a chamada e gerenciar a frequência dos alunos.</div>'}
     </div>
     ${selected ? (() => {
-      const history = students.flatMap(s => Object.entries(s.attendanceByDate || {}).map(([day, status]) => ({ s, day, status }))).sort((a, b) => b.day.localeCompare(a.day));
-      return `
+        const history = students.flatMap(s => Object.entries(s.attendanceByDate || {}).map(([day, status]) => ({ s, day, status }))).sort((a, b) => b.day.localeCompare(a.day));
+        return `
         <div class="card history-card">
           <div class="freq-header">
             <div>
@@ -230,7 +228,7 @@ function teacherPage(p, d) {
             </div>
           ` : '<div class="empty">Ainda não existem chamadas anteriores cadastradas para esta turma. Os registros aparecerão aqui após salvar as chamadas.</div>'}
         </div>`;
-    })() : ''}`;
+      })() : ''}`;
   }
 
   if (p === 'turmas') {
