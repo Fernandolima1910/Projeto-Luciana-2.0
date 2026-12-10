@@ -117,4 +117,5 @@ function filterCoordinatorStudents(value) {
 
   const empty = document.getElementById('coordinatorNoMatch');
   if (empty) empty.style.display = shown ? 'none' : '';
+
 }
