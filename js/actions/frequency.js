@@ -58,35 +58,53 @@ function saveFrequency() {
     const d = data();
     const key = frequencyKey();
     const students = d.students.filter(student => student.class === frequencySelectedClass);
-    const pending = pendingFrequency[key];
-    if (!pending || Object.keys(pending).length === 0) {
-        alert('Não existem alterações de frequência para salvar.');
-        return;
-    }
+    d.frequencySessions = d.frequencySessions || {};
+    const alreadyRegistered = !!d.frequencySessions[key];
+    const firstRegistration = !alreadyRegistered;
+    const pending = pendingFrequency[key] || {};
+    let changedCount = 0;
     students.forEach(student => {
-        const status = pending[student.id];
-        if (status === undefined) {
+        if (!firstRegistration && pending[student.id] === undefined) {
             return;
         }
         student.attendanceByDate = student.attendanceByDate || {};
         const oldStatus = student.attendanceByDate[key] || 'P';
+        const status = pending[student.id] ?? oldStatus;
         if (oldStatus === status) {
+            if (firstRegistration) {
+                student.attendanceByDate[key] = status;
+            }
             return;
         }
         if (oldStatus === 'F') {
-          student.absences = Math.max(0, (student.absences || 0) - 1);
+            student.absences = Math.max(0, (student.absences || 0) - 1);
         }
         if (status === 'F') {
-          student.absences = (student.absences || 0) + 1;
+            student.absences = (student.absences || 0) + 1;
         }
         student.attendanceByDate[key] = status;
-        addNotice( student.id, 'Frequência atualizada', 'Sua frequência do dia ' + frequencyDate.split('-').reverse().join('/') + ' foi atualizada.');
+        changedCount++;
+        addNotice(student.id, 'Frequência atualizada', 'Sua frequência do dia ' + frequencyDate.split('-').reverse().join('/') + ' foi atualizada.');
     });
+    if (alreadyRegistered && changedCount === 0) {
+        delete pendingFrequency[key];
+        alert('Não houve alterações na frequência.');
+        page();
+        return;
+    }
+    const now = new Date().toISOString();
+    d.frequencySessions[key] = {
+        class: frequencySelectedClass,
+        subject: frequencySelectedSubject,
+        date: frequencyDate,
+        registeredAt: d.frequencySessions[key]?.registeredAt || now,
+        updatedAt: now
+    };
     d.audit = d.audit || [];
-    d.audit.push('Chamada registrada: ' + frequencySelectedClass + ' • ' + frequencySelectedSubject + ' • ' + frequencyDate);
+    d.audit.push((alreadyRegistered ? 'Chamada atualizada: ' : 'Chamada registrada: ') + frequencySelectedClass + ' • ' + frequencySelectedSubject + ' • ' + frequencyDate);
     save(d);
     delete pendingFrequency[key];
-    alert('Frequência registrada com sucesso.');
+    alert(alreadyRegistered ? 'Frequência atualizada com sucesso!' : 'Chamada registrada com sucesso!');
     page();
 }
 
@@ -111,6 +129,12 @@ function selectFrequencySubject(value) {
 
 function frequencyKey(date = frequencyDate) {
     return [frequencySelectedClass, frequencySelectedSubject, date].join('_');
+}
+
+function frequencySessionStatus(date = frequencyDate) {
+    const d = data();
+    const key = frequencyKey(date);
+    return d.frequencySessions?.[key] ? 'Lançada' : 'Pendente';
 }
 
 function changeAbs(id, n) {

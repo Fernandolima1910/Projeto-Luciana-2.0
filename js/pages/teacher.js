@@ -151,8 +151,8 @@ function teacherPage(p, d) {
         <label for="frequencySearch">Filtrar aluno por nome</label>
         <input id="frequencySearch" type="text" placeholder="Digite o nome do aluno..." value="${q}" oninput="frequencySearch=this.value;filterFrequencyRows()">
       </div>
-      <button class="btn outline"onclick="markAllPresent()" ${selected && selectedSubject ? '' : 'disabled'}> ✓ Todos presentes</button>
-      <button class="btn primary"onclick="saveFrequency()" ${selected && selectedSubject ? '' : 'disabled'}> 💾 Registrar chamada</button>
+      <button type="button" class="btn outline" onclick="markAllPresent()"> ✓ Todos presentes</button>
+      <button type="button" class="btn primary" onclick="saveFrequency()"> 💾 Registrar chamada</button>
     </div>
     <div class="card">
       <div class="freq-header">
