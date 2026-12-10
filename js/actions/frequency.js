@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 /**
  * AÇÕES DE FREQUÊNCIA E CHAMADA
  * Marcação diária (P/F/J), abono de falta, filtros e edição de histórico.
@@ -140,13 +139,12 @@ function changeAbs(id, n) {
   s.absences = Math.max(0, s.absences + n);
   save(d);
   page();
-=======
 /**
  * AÇÕES DE FREQUÊNCIA E CHAMADA
  * Marcação diária (P/F/J), abono de falta, filtros e edição de histórico.
  */
 //
-
+}
 //objeto que armazena temporariamente as frequências;
 let pendingFrequency = {};
 
@@ -272,5 +270,4 @@ function changeAbs(id, n) {
   s.absences = Math.max(0, s.absences + n);
   save(d);
   page();
->>>>>>> origin/main
 }
