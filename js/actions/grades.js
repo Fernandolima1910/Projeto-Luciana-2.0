@@ -110,27 +110,16 @@ window.deleteAssessment = function (id) {
   save(d);
   page();
 };
-
-function saveGrades(id) {
+//Função que que salva as notas do aluno
+function saveGrades() {
   const d = data();
-  const s = d.students.find(x => x.id === id);
-  if (!s) return;
+  const inputs = Array.from(document.querySelectorAll('#sessao_notas .grade'));
+  if (!inputs.length) return;
 
-  s.grades = s.grades || {};
-  const inputs = document.querySelectorAll(`.grade[data-id="${id}"]`);
-  let changed = false;
-
+  // 1. Valida todos os campos antes de alterar qualquer nota
   for (const input of inputs) {
     const value = input.value.trim();
-    const assessmentId = input.dataset.assessment;
-
-    if (value === '') {
-      if (s.grades[assessmentId] !== undefined) {
-        delete s.grades[assessmentId];
-        changed = true;
-      }
-      continue;
-    }
+    if (value === '') continue;
 
     const grade = Number(value);
     if (!Number.isFinite(grade) || grade < 0 || grade > 10) {
@@ -138,33 +127,75 @@ function saveGrades(id) {
       input.focus();
       return;
     }
+  }
 
-    if (s.grades[assessmentId] !== grade) {
+  // 2. Processa todos os alunos em uma única passada
+  const studentsById = new Map(d.students.map(s => [String(s.id), s]));
+  const updatedStudents = new Map();
+
+  for (const input of inputs) {
+    const studentId = String(input.dataset.id);
+    const assessmentId = String(input.dataset.assessment);
+    const s = studentsById.get(studentId);
+    if (!s) continue;
+
+    s.grades = s.grades || {};
+    const value = input.value.trim();
+
+    if (value === '') {
+      if (s.grades[assessmentId] !== undefined) {
+        delete s.grades[assessmentId];
+        if (!updatedStudents.has(s.id)) updatedStudents.set(s.id, new Set());
+        updatedStudents.get(s.id).add(assessmentId);
+      }
+      continue;
+    }
+
+    const grade = Number(value);
+    if (Number(s.grades[assessmentId]) !== grade) {
       s.grades[assessmentId] = grade;
-      changed = true;
+      if (!updatedStudents.has(s.id)) updatedStudents.set(s.id, new Set());
+      updatedStudents.get(s.id).add(assessmentId);
     }
   }
 
-  if (!changed) {
+  // 3. Um único aviso geral se NINGUÉM mudou
+  if (updatedStudents.size === 0) {
     alert('Nenhuma alteração foi realizada nas notas.');
     return;
   }
 
-  const assessments = d.assessments[s.class] || [];
-  const names = assessments
-    .filter(a => inputs.length && Array.from(inputs).some(i => i.dataset.assessment === a.id))
-    .map(a => a.name);
-
+  // 4. Registra auditoria e salva ANTES de notificar
   d.audit = d.audit || [];
-  d.audit.push('Notas atualizadas: ' + s.name + ' • ' + names.join(', '));
+
+  for (const [studentId, changedAssessmentIds] of updatedStudents.entries()) {
+    const s = studentsById.get(String(studentId));
+    const assessments = d.assessments[s.class] || [];
+    const names = assessments
+      .filter(a => changedAssessmentIds.has(String(a.id)))
+      .map(a => a.name);
+
+    d.audit.push('Notas atualizadas: ' + s.name + ' • ' + names.join(', '));
+  }
+
   save(d);
 
-  addNotice(
-    s.id,
-    'Boletim atualizado',
-    'O professor atualizou suas notas. Acesse seu boletim para consultar os resultados.'
-  );
+  // 5. Notifica apenas quem teve nota alterada
+  for (const studentId of updatedStudents.keys()) {
+    addNotice(
+      studentId,
+      'Boletim atualizado',
+      'O professor atualizou suas notas. Acesse seu boletim para consultar os resultados.'
+    );
+  }
 
   page();
-  alert('Notas atualizadas com sucesso. O aluno recebeu uma notificação.');
+
+  // 6. Um único alerta final
+  const total = updatedStudents.size;
+  alert(
+    total === 1
+      ? 'Notas atualizadas com sucesso. 1 aluno recebeu uma notificação.'
+      : `Notas atualizadas com sucesso. ${total} alunos receberam uma notificação.`
+  );
 }

@@ -57,14 +57,13 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" id="sessao_notas">
           <table>
             <thead>
               <tr>
                 <th>Aluno</th>
                 ${assessments.map(a => `<th>${a.name}<br><small>Peso ${a.weight}</small></th>`).join('')}
                 <th>Média</th>
-                <th>Ação</th>
               </tr>
             </thead>
             <tbody>
@@ -88,20 +87,18 @@ function teacherPage(p, d) {
                     </td>
                   `).join('')}
                   <td><b>${average(s)}</b></td>
-                  <td>
-                    <button class="btn primary btn-small" onclick="saveGrades('${s.id}')">Salvar</button>
-                  </td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
         </div>
+        
+        <button type="button" class="fab-btn" id="btnFlutuanteNotas" aria-label="Salvar notas" onclick="saveGrades()">💾</button>
         <p class="hint"></p>
         <p class="hint"></p>
       ` : '<p class="muted">Selecione uma turma para visualizar e atualizar as notas dos alunos.</p>'}
     </div>`;
   }
-
   if (p === 'frequencia') {
     const classes = [...new Set(d.students.map(s => s.class).filter(c => c && c !== '—'))];
     const selected = classes.includes(frequencySelectedClass) ? frequencySelectedClass : '';
