@@ -136,6 +136,7 @@ function studentPage(p, d, u) {
               <option value="Histórico escolar">Histórico escolar</option>
               <option value="Declaração de frequência">Declaração de frequência</option>
               <option value="Boletim escolar">Boletim escolar</option>
+              <option value="Justificar falta">Justificar falta</option>
             </select>
           </div>
 
@@ -153,7 +154,15 @@ function studentPage(p, d, u) {
       <div class="card">
         <h3 class="section-title">Minhas solicitações</h3>
 
-        ${requests.length ? requests.map(r => `
+        ${requests.length ? [...requests].sort((a, b) => {
+        const statusA = (a.status || 'Pendente').toLowerCase();
+        const statusB = (b.status || 'Pendente').toLowerCase();
+
+        if (statusA === 'pendente' && statusB === 'concluída') return -1;
+        if (statusA === 'concluída' && statusB === 'pendente') return 1;
+
+        return 0;
+      }).map(r => `
           <div class="list-item">
             <div>
               <b>${r.type || r.document || 'Documento'}</b>
