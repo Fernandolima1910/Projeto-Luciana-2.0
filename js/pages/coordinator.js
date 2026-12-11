@@ -59,7 +59,7 @@ function coordPage(p, d) {
         <div class="list-item">
           <div>
             <b>${r.type}</b>
-            <p>${r.student} • ${r.date}</p>
+            <p>${r.studentId} • ${r.date}</p>
           </div>
           <div class="actions">
             <span class="badge warn">${r.status}</span>
