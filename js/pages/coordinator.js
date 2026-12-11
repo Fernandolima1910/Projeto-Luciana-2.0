@@ -74,8 +74,9 @@ function coordPage(p, d) {
     return head('Indicadores acadêmicos', 'Visão geral para acompanhamento da coordenação.') + `
     <div class="grid">
       ${kpi('Alunos cadastrados', d.students.length, 'Base demonstrativa')}
-      ${kpi('Média geral', (d.students.reduce((a, s) => a + Number(average(s)), 0) / Math.max(d.students.length, 1)).toFixed(1), 'Média das avaliações')}
+      ${kpi('Média geral falha', (d.students.filter(( s) => Number(average(s))<= 8).length), 'Alunos em risco de reprovarem')}
       ${kpi('Em alerta de frequência', d.students.filter(s => attendance(s) < 75).length, 'Abaixo de 75%')}
+      
     </div>
     <div class="card">
       <div class="toolbar" style="align-items:end;justify-content:space-between">
