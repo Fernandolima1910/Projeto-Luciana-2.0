@@ -31,6 +31,7 @@ function coordPage(p, d) {
               <th>Endereço</th>
               <th>Frequência</th>
               <th>Média</th>
+              <th>Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -44,10 +45,97 @@ function coordPage(p, d) {
                 <td>${s.address || '—'}</td>
                 <td>${attendance(s)}%</td>
                 <td>${average(s)}</td>
+                <td>
+                    <div class="actions">
+                        <button type="button" class="btn outline btn-small" onclick="openEditStudent('${s.id}')"> Editar</button>
+                        <button type="button" class="btn danger btn-small" onclick="openDeleteStudent('${s.id}')"> Excluir</button>
+                    </div>
+                </td>
               </tr>
             `).join('')}
           </tbody>
         </table>
+      </div>
+      <div class="modal-overlay" id="editStudentModal" style="display:none;">
+          <div class="modal-card">
+
+              <div class="modal-header">
+                  <h3>Editar aluno</h3>
+                  <button type="button" class="modal-close" onclick="closeEditStudent()"> ×</button>
+              </div>
+
+              <input type="hidden" id="editStudentId">
+
+              <div class="field">
+                  <label for="editStudentName">Nome completo</label>
+                  <input type="text" id="editStudentName" required>
+              </div>
+
+              <div class="field">
+                  <label for="editStudentCourse">Curso</label>
+                  <input type="text" id="editStudentCourse" required>
+              </div>
+
+              <div class="field">
+                  <label for="editStudentEmail">E-mail</label>
+                  <input type="email" id="editStudentEmail">
+              </div>
+
+              <div class="field">
+                  <label for="editStudentPhone">Contato</label>
+                  <input type="tel" id="editStudentPhone">
+              </div>
+
+              <div class="field">
+                  <label for="editStudentAddress">Endereço</label>
+                  <input type="text" id="editStudentAddress">
+              </div>
+
+              <div class="modal-actions">
+                  <button type="button" class="btn outline" onclick="closeEditStudent()"> Cancelar</button>
+                  <button type="button" class="btn primary" onclick="saveStudentEdit()"> Salvar alterações</button>
+              </div>
+
+          </div>
+      </div>
+      <div class="modal-overlay" id="deleteStudentModal" style="display:none;">
+          <div class="modal-card">
+
+              <div class="modal-header">
+                  <h3>Excluir aluno</h3>
+                  <button
+                      type="button"
+                      class="modal-close"
+                      onclick="closeDeleteStudent()">
+                      ×
+                  </button>
+              </div>
+
+              <p>
+                  Tem certeza de que deseja excluir este aluno?
+              </p>
+
+              <p class="muted" id="deleteStudentName"></p>
+
+              <input type="hidden" id="deleteStudentId">
+
+              <div class="modal-actions">
+                  <button
+                      type="button"
+                      class="btn outline"
+                      onclick="closeDeleteStudent()">
+                      Cancelar
+                  </button>
+
+                  <button
+                      type="button"
+                      class="btn danger"
+                      onclick="confirmDeleteStudent()">
+                      Confirmar exclusão
+                  </button>
+              </div>
+
+          </div>
       </div>
     </div>`;
   }
@@ -87,7 +175,7 @@ function coordPage(p, d) {
     <div class="grid">
       ${kpi('Alunos cadastrados', d.students.length, 'Base demonstrativa')}
       ${kpi('Média geral', (d.students.reduce((a, s) => a + Number(average(s)), 0) / Math.max(d.students.length, 1)).toFixed(1), 'Média das avaliações')}
-      ${kpi('Em alerta de frequência', d.students.filter(s => attendance(s) < 75).length, 'Abaixo de 75%')}
+      ${kpi('Em alerta de frequência', d.students.filter(s => attendance(s) < 80).length, 'Abaixo de 80%')}
     </div>
     <div class="card">
       <div class="toolbar" style="align-items:end;justify-content:space-between">
@@ -107,7 +195,7 @@ function coordPage(p, d) {
               <b>${s.name}</b>
               <p>Matrícula ${s.id} • Média ${average(s)} • ${s.absences} faltas</p>
             </div>
-            <span class="badge ${attendance(s) < 75 ? 'bad' : 'good'}">${attendance(s)}% presença</span>
+            <span class="badge ${attendance(s) < 80 ? 'bad' : 'good'}">${attendance(s)}% presença</span>
           </div>
         `).join('')}
       </div>
@@ -120,7 +208,7 @@ function coordPage(p, d) {
   <div class="grid">
     ${kpi('Alunos', d.students.length, 'Cadastros ativos')}
     ${kpi('Solicitações', d.requests.length, 'Documentos solicitados')}
-    ${kpi('Alertas', d.students.filter(s => attendance(s) < 75).length, 'Frequência abaixo de 75%')}
+    ${kpi('Alertas', d.students.filter(s => attendance(s) < 80).length, 'Frequência abaixo de 80%')}
   </div>
   <div class="actions">
     <a class="btn primary" href="#alunos">Gerenciar alunos</a>
