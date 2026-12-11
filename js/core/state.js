@@ -33,6 +33,7 @@ const defaultAssessments = [
 
 // Estado temporário da interface (mantém filtros selecionados ao re-renderizar)
 let frequencySelectedClass = '';
+let frequencySelectedSubject = '';
 let gradeSelectedClass = '';
 function frequencyData(){
   date = new Date()
@@ -87,6 +88,9 @@ function data() {
 
   // Migra notas antigas
   d.students.forEach(s => {
+    s.email = s.email || '';
+    s.phone = s.phone || '';
+    s.address = s.address || '';
     s.grades = s.grades || {};
 
     if (s.grades.n1 === undefined && s.n1 !== undefined)
@@ -111,3 +115,9 @@ function data() {
 function save(d) {
   localStorage.setItem(KEY, JSON.stringify(d));
 }
+
+//Dados das turmas e disciplinas
+const classSubjects = {
+  'Desenvolvimento Web Mobile': ['Análise e Levantamento de Requisitos', 'Programação Mobile'],
+  'Marketing e Mídias Sociais': ['Estratégia Digital e Métricas', 'Gestão de Conteúdo']
+};

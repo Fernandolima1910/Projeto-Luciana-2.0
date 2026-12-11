@@ -66,7 +66,6 @@ function studentPage(p, d, u) {
               </div>
 
               <p>${n.detail}</p>
-              <small>${n.date}</small>
             </div>
 
             <div class="notice-actions">
