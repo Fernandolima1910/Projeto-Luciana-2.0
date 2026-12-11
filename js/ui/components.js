@@ -24,18 +24,43 @@ function pageTitle(p) {
 }
 
 function navFor(r, a) {
-  const items = r === 'aluno'
-    ? [['inicio', 'Visão geral'], ['boletim', 'Meu boletim'], ['notificacoes', 'Notificações'], ['documentos', 'Solicitar documentos']]
-    : r === 'professor'
-    ? [['inicio', 'Visão geral'], ['turmas', 'Minhas turmas'], ['notas', 'Lançamento de notas'], ['frequencia', 'Frequência']]
-    : [['inicio', 'Visão geral'], ['alunos', 'Cadastro de alunos'], ['indicadores', 'Indicadores acadêmicos'], ['solicitacoes', 'Solicitações']];
+  const user = JSON.parse(sessionStorage.getItem('eduUser') || 'null');
+  const aluno_id = user?.id;
 
-  return items.map(([p, t]) => `<a class="${a === p ? 'active' : ''}" href="portal.html#${p}">${t}</a>`).join('');
+  const unread = r === 'aluno'
+    ? noticesNoRead(aluno_id)
+    : 0;
+
+  const items = r === 'aluno'
+    ? [
+        ['inicio', 'Visão geral'],
+        ['boletim', 'Meu boletim'],
+        ['notificacoes', `Notificações ${unread > 0 ? `<span class="notification-count">${unread}</span>` : ''}`],
+        ['documentos', 'Solicitar documentos']
+      ]
+    : r === 'professor'
+    ? [
+        ['inicio', 'Visão geral'],
+        ['turmas', 'Minhas turmas'],
+        ['notas', 'Lançamento de notas'],
+        ['frequencia', 'Frequência']
+      ]
+    : [
+        ['inicio', 'Visão geral'],
+        ['alunos', 'Cadastro de alunos'],
+        ['indicadores', 'Indicadores acadêmicos'],
+        ['solicitacoes', 'Solicitações']
+      ];
+
+  return items.map(([p, t]) =>
+    `<a class="${a === p ? 'active' : ''}" href="portal.html#${p}">${t}</a>`
+  ).join('');
 }
 
 function shell(user, active, content) {
   document.body.innerHTML = `
   <div class="app">
+    <div id="alert-container"></div>
     <aside class="sidebar" id="sidebar">
       <div>
         <div class="side-brand">
@@ -82,4 +107,28 @@ function kpi(label, value, sub = '') {
     <div class="k-value">${value}</div>
     <div class="k-sub">${sub}</div>
   </article>`;
+}
+
+function showAlert(mensagem, color, collorBord = "rgba(13, 158, 0, 0.801)") {
+    const container = document.getElementById('alert-container');
+
+    if (!container) return;
+
+    const alert = document.createElement('div');
+
+    alert.className = 'alert';
+    alert.textContent = mensagem;
+    alert.style.backgroundColor = color + 'CC';
+    alert.style.borderLeftColor = collorBord;
+
+    container.appendChild(alert);
+
+    setTimeout(() => {
+        alert.classList.add('hide');
+
+        setTimeout(() => {
+            alert.remove();
+        }, 300);
+
+    }, 5000);
 }

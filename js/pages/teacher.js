@@ -19,14 +19,16 @@ function teacherPage(p, d) {
           ${classes.map(c => `<option value="${c}" ${selected === c ? 'selected' : ''}>${c}</option>`).join('')}
         </select>
       </div>
+
       ${selected ? `
         <div class="page-head">
           <div>
             <h3 class="section-title">Avaliações da turma ${selected}</h3>
             <p class="muted">Cada avaliação possui um peso próprio no cálculo da média.</p>
           </div>
-          <button class="btn primary" onclick="addAssessment()">+ Adicionar avaliação</button>
+          <button class="btn primary" onclick="openAssessmentForm()">+ Adicionar avaliação</button>
         </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -43,8 +45,8 @@ function teacherPage(p, d) {
                   <td>${a.weight}</td>
                   <td>
                     <div class="actions">
-                      <button class="btn outline btn-small" onclick="editAssessment('${a.id}')">Editar</button>
-                      <button class="btn danger btn-small" onclick="deleteAssessment('${a.id}')">Excluir</button>
+                      <button class="btn outline btn-small" onclick="openAssessmentForm('${a.id}')">Editar</button>
+                      <button class="btn danger btn-small" onclick="openDeleteAssessment('${a.id}')">Excluir</button>
                     </div>
                   </td>
                 </tr>
@@ -57,6 +59,7 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
+
         <div class="table-wrap" id="sessao_notas">
           <table>
             <thead>
@@ -92,20 +95,85 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
-        
+
         <button type="button" class="fab-btn" id="btnFlutuanteNotas" aria-label="Salvar notas" onclick="saveGrades()">💾</button>
         <p class="hint"></p>
         <p class="hint"></p>
+
       ` : '<p class="muted">Selecione uma turma para visualizar e atualizar as notas dos alunos.</p>'}
+    </div>
+
+    <!-- Card DE AVALIAÇÕES -->
+    <div class="modal-overlay" id="assessmentForm" style="display:none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="assessmentFormTitle">Nova avaliação</h3>
+          <button type="button" class="modal-close" onclick="closeAssessmentForm()">×</button>
+        </div>
+
+        <div class="field">
+          <label for="assessmentName">Nome da avaliação</label>
+          <input type="text" id="assessmentName" placeholder="Ex: Prova 1">
+        </div>
+
+        <div class="field">
+          <label for="assessmentWeight">Peso da avaliação</label>
+          <input type="number" id="assessmentWeight" min="0.1" step="0.1" placeholder="Ex: 2">
+        </div>
+
+        <input type="hidden" id="assessmentId">
+
+        <div class="modal-actions">
+          <button class="btn outline" onclick="closeAssessmentForm()">Cancelar</button>
+          <button class="btn primary" onclick="saveAssessmentForm()">Salvar avaliação</button>
+        </div>
+      </div>
+    </div>
+    <!-- Card DE EXCLUSÃO DE AVALIAÇÃO -->
+    <div class="modal-overlay" id="deleteAssessmentModal" style="display:none;">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Excluir avaliação</h3>
+          <button type="button" class="modal-close" onclick="closeDeleteAssessment()">×</button>
+        </div>
+
+        <p>Tem certeza de que deseja excluir esta avaliação?</p>
+
+        <p class="muted" id="deleteAssessmentName"></p>
+
+        <p class="muted">
+          As notas vinculadas a esta avaliação também serão excluídas.
+        </p>
+
+        <input type="hidden" id="deleteAssessmentId">
+
+        <div class="modal-actions">
+          <button class="btn outline" onclick="closeDeleteAssessment()">Cancelar</button>
+          <button class="btn danger" onclick="confirmDeleteAssessment()">Excluir avaliação</button>
+        </div>
+      </div>
     </div>`;
+    
   }
   if (p === 'frequencia') {
     const classes = [...new Set(d.students.map(s => s.class).filter(c => c && c !== '—'))];
     const selected = classes.includes(frequencySelectedClass) ? frequencySelectedClass : '';
     const students = selected ? d.students.filter(s => s.class === selected) : [];
+    const courses = [...new Set(students.map(s => s.course).filter(Boolean))];
+    const subjects = [...new Set(courses.flatMap(course => classSubjects[course] || []))];
+    const selectedSubject = subjects.includes(frequencySelectedSubject) ? frequencySelectedSubject : '';
     const date = frequencyDate;
-    const present = students.filter(s => frequencyStatus(s, date) === 'P').length;
-    const absent = students.filter(s => frequencyStatus(s, date) === 'F').length;
+    if (selected && date) {
+  pendingFrequency[date] = pendingFrequency[date] || {};
+
+  students.forEach(s => {
+    if (pendingFrequency[date][s.id] === undefined) {
+      pendingFrequency[date][s.id] = frequencyStatus(s, date) || 'P';
+    }
+  });
+}
+    const present = selectedSubject ? students.filter(s => frequencyStatus(s, date) === 'P').length : 0;
+    const absent = selectedSubject ? students.filter(s => frequencyStatus(s, date) === 'F').length : 0;
     const risk = students.filter(s => attendance(s) < 75).length;
     const q = typeof frequencySearch !== 'undefined' ? frequencySearch : '';
     const visible = students.filter(s => s.name.toLowerCase().includes(q.toLowerCase()));
@@ -125,6 +193,22 @@ function teacherPage(p, d) {
         </select>
       </div>
       <div class="field">
+        <label for="frequencySubject">Disciplina</label>
+        <select
+          id="frequencySubject"
+          onchange="selectFrequencySubject(this.value)"
+          ${selected ? '' : 'disabled'} >
+          <option value="">Selecione uma disciplina</option>
+          ${subjects.map(subject => `
+            <option
+              value="${subject}"
+              ${selectedSubject === subject ? 'selected' : ''} >
+              ${subject}
+            </option>
+          `).join('')}
+        </select>
+      </div>
+      <div class="field">
         <label for="frequencyDate">Data da aula</label>
         <input id="frequencyDate" type="date" value="${date}" onchange="changeFrequencyDate(this.value)">
       </div>
@@ -132,18 +216,18 @@ function teacherPage(p, d) {
         <label for="frequencySearch">Filtrar aluno por nome</label>
         <input id="frequencySearch" type="text" placeholder="Digite o nome do aluno..." value="${q}" oninput="frequencySearch=this.value;filterFrequencyRows()">
       </div>
-      <button class="btn outline" onclick="markAllPresent()" ${selected ? '' : 'disabled'}>✓ Todos presentes</button>
-      <button class="btn primary" onclick="saveFrequency()" ${selected ? '' : 'disabled'}>💾 Registrar chamada</button>
+      <button type="button" class="btn outline" onclick="markAllPresent()"> ✓ Todos presentes</button>
+      <button type="button" class="btn primary" onclick="saveFrequency()"> 💾 Registrar chamada</button>
     </div>
     <div class="card">
       <div class="freq-header">
         <div>
-          <b>${selected ? selected + ' • Controle de chamada' : 'Selecione uma turma'}</b>
+          <b>${selected && selectedSubject ? selected + ' • ' + selectedSubject : 'Selecione uma turma e disciplina'}</b>
           <p class="muted">Legenda: P = Presente • F = Falta </p>
         </div>
         <span class="badge">Cabeçalho fixo na rolagem</span>
       </div>
-      ${selected ? `
+      ${selected && selectedSubject ? `
         <div class="table-wrap freq-table">
           <table>
             <thead>
@@ -180,7 +264,7 @@ function teacherPage(p, d) {
             </tbody>
           </table>
         </div>
-      ` : '<div class="empty">Escolha uma turma para visualizar a chamada e gerenciar a frequência dos alunos.</div>'}`;
+      ` : '<div class="empty">Escolha uma turma e uma disciplina para visualizar a chamada.</div>'}`;
   }
 
   if (p === 'turmas') {

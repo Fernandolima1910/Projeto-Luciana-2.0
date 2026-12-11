@@ -140,6 +140,220 @@
   display: none;
 }
 
+/*Container de alerta*/
+#alert-container {
+    position: fixed;
+    top: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999999;
+
+    width: 90%;
+    max-width: 600px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.alert {
+    width: 100%;
+    min-height: 55px;
+    padding: 12px 20px;
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+
+    border-radius: 10px;
+
+    /* Bordas esquerda */
+    border-left: 13px solid rgba(13, 158, 0, 0.801);
+
+    /* Transparência apenas no fundo */
+    opacity: 0.96;
+
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.20);
+
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.alert.hide {
+    opacity: 0;
+    transform: translateY(-15px);
+}
+.notification-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #1c57d4;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(-15px);
+    }
+    to {
+        opacity: 0.90;
+        transform: translateY(0);
+    }
+}
+
+/* Fundo escuro e desfocado do card notas */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Card central */
+.modal-card {
+  width: 100%;
+  max-width: 450px;
+  padding: 25px;
+  background: var(--card, #fff);
+  border-radius: 14px;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.25);
+  animation: modalAppear 0.2s ease;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.modal-header h3 {
+  margin: 0;
+}
+
+.modal-close {
+  border: none;
+  background: transparent;
+  font-size: 28px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* notificação*/
+.notice-read {
+  opacity: 0.7;
+}
+
+.notice-unread {
+  border-left: 4px solid #3b82f6;
+}
+
+.notice-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.notice-status {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
+.notice-status.unread {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.btn-notice-read,
+.btn-notice-delete {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn-notice-read {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.btn-notice-delete {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.btn-notice-read:hover {
+  background: #bfdbfe;
+}
+
+.btn-notice-delete:hover {
+  background: #fecaca;
+}
+
+#documentDetails {
+  width: 100%;
+  min-height: 100px;
+  max-height: 200px;
+  resize: vertical;
+  box-sizing: border-box;
+  padding: 12px;
+  font: inherit;
+}
 /* Responsividade do portal */
 @media (max-width: 850px) {
   .sidebar {

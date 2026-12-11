@@ -2,272 +2,170 @@
  * AÇÕES DE FREQUÊNCIA E CHAMADA
  * Marcação diária (P/F/J), abono de falta, filtros e edição de histórico.
  */
-
-function filterFrequencyRows() {
-  const q = frequencySearch.toLowerCase();
-  document.querySelectorAll('.frequency-row').forEach(row => {
-    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-  });
-}
-
-function frequencyStatus(student, date = frequencyDate) {
-  return (student.attendanceByDate || {})[date] || '—';
-}
-
-function setFrequencyStatus(id, status) {
-  const d = data();
-  const s = d.students.find(x => x.id === id);
-  if (!s) return;
-
-  s.attendanceByDate = s.attendanceByDate || {};
-  const old = s.attendanceByDate[frequencyDate] || '—';
-  if (old === status) return;
-
-  if (old === 'F') s.absences = Math.max(0, s.absences - 1);
-  if (status === 'F') s.absences += 1;
-  s.attendanceByDate[frequencyDate] = status;
-
-  d.audit = d.audit || [];
-  d.audit.push('Frequência atualizada: ' + s.name + ' • ' + frequencyDate + ' • ' + old + ' → ' + status);
-  save(d);
-
-  addNotice(
-    s.id,
-    'Frequência atualizada',
-    'O registro de frequência do dia ' + frequencyDate.split('-').reverse().join('/') + ' foi atualizado para ' + (status === 'P' ? 'Presente' : status === 'F' ? 'Falta' : 'Justificada') + '.'
-  );
-  page();
-}
-
-function markAllPresent() {
-  const d = data();
-  const students = d.students.filter(x => x.class === frequencySelectedClass);
-
-  students.forEach(s => {
-    s.attendanceByDate = s.attendanceByDate || {};
-    const old = s.attendanceByDate[frequencyDate] || '—';
-    if (old === 'F') s.absences = Math.max(0, s.absences - 1);
-    s.attendanceByDate[frequencyDate] = 'P';
-  });
-
-  save(d);
-  students.forEach(s => {
-    addNotice(
-      s.id,
-      'Frequência atualizada',
-      'Sua presença foi registrada na aula do dia ' + frequencyDate.split('-').reverse().join('/') + '.'
-    );
-  });
-
-  page();
-  alert('Todos os alunos foram marcados como presentes.');
-}
-
-function saveFrequency() {
-  const d = data();
-  d.audit = d.audit || [];
-  d.audit.push('Chamada registrada: ' + frequencySelectedClass + ' • ' + frequencyDate);
-  save(d);
-  alert('Frequência registrada com sucesso.');
-}
-
-function changeFrequencyDate(value) {
-  frequencyDate = value;
-  page();
-}
-
-function selectFrequencyClass(value) {
-  frequencySelectedClass = value;
-  page();
-}
-
-// function openAbsenceCredit(id) {
-//   abonoStudentId = id;
-//   const d = data();
-//   const s = d.students.find(x => x.id === id);
-//   if (!s) return;
-
-//   const reason = prompt('Informe a justificativa/documento para abonar a falta de ' + s.name + ':');
-//   if (!reason || !reason.trim()) return;
-
-//   s.absences = Math.max(0, s.absences - 1);
-//   d.audit = d.audit || [];
-//   d.audit.push('Abono de falta: ' + s.name + ' • ' + reason.trim());
-//   save(d);
-
-//   addNotice(
-//     s.id,
-//     'Falta abonada',
-//     'Uma falta foi abonada pela coordenação ou pelo professor responsável.'
-//   );
-
-//   page();
-//   alert('Falta abonada e registrada na auditoria.');
-// }
-
-function changeHistoricalStatus(studentId, date, status) {
-  const d = data();
-  const s = d.students.find(x => x.id === studentId);
-  if (!s) return;
-
-  s.attendanceByDate = s.attendanceByDate || {};
-  const old = s.attendanceByDate[date] || '—';
-  if (old === status) return;
-
-  if (old === 'F') s.absences = Math.max(0, s.absences - 1);
-  if (status === 'F') s.absences += 1;
-  s.attendanceByDate[date] = status;
-
-  d.audit = d.audit || [];
-  d.audit.push('Alteração de frequência: ' + s.name + ' • ' + date + ' • ' + old + ' → ' + status);
-  save(d);
-
-  addNotice(
-    s.id,
-    'Frequência atualizada',
-    'Um registro de frequência do dia ' + date.split('-').reverse().join('/') + ' foi alterado.'
-  );
-
-  page();
-  alert('Registro de frequência atualizado.');
-}
-
-function changeAbs(id, n) {
-  const d = data();
-  const s = d.students.find(x => x.id === id);
-  if (!s) return;
-  s.absences = Math.max(0, s.absences + n);
-  save(d);
-  page();
-/**
- * AÇÕES DE FREQUÊNCIA E CHAMADA
- * Marcação diária (P/F/J), abono de falta, filtros e edição de histórico.
- */
 //
-}
+
 //objeto que armazena temporariamente as frequências;
 let pendingFrequency = {};
 
 function filterFrequencyRows() {
-  const q = frequencySearch.toLowerCase();
-  document.querySelectorAll('.frequency-row').forEach(row => {
-    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-  });
+    const q = frequencySearch.toLowerCase();
+    document.querySelectorAll('.frequency-row').forEach(row => {row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';});
 }
 
 function frequencyStatus(student, date = frequencyDate) {
-  const pending = pendingFrequency[date];
-
-  if (pending && pending[student.id] !== undefined) {
-    return pending[student.id];
-  }
-
-  return (student.attendanceByDate || {})[date] || 'P';
+    const key = frequencyKey(date);
+    const pending = pendingFrequency[key];
+    if (pending && pending[student.id] !== undefined) {
+        return pending[student.id];
+    }
+    return (student.attendanceByDate || {})[key] || 'P';
 }
-
 
 function setFrequencyStatus(id, status) {
-  // Verifica se já existe um objeto para essa data
-  if (!pendingFrequency[frequencyDate]) {
-    pendingFrequency[frequencyDate] = {};
-  }
-  // Armazena a frequência temporariamente
-  pendingFrequency[frequencyDate][id] = status;
-  // Atualiza a página
-  page();
+    const validStatuses = ['P', 'F'];
+    if (!validStatuses.includes(status)) {
+        return;
+    }
+    const key = frequencyKey();
+    if (!pendingFrequency[key]) {
+        pendingFrequency[key] = {};
+    }
+    pendingFrequency[key][id] = status;
+    page();
 }
 
-function markAllPresent() {
-  if (!pendingFrequency[frequencyDate]) {
-    pendingFrequency[frequencyDate] = {};
-  }
+function markAllPresent() { 
+  if (!frequencySelectedClass || !frequencySelectedSubject) {
+        return showAlert("Selecione uma turma e uma disciplina!", "#F59E0B", "#f8a413");
+    }
+    const key = frequencyKey();
+  if (!pendingFrequency[key]) {
+        pendingFrequency[key] = {};
+    }
   const d = data();
   const students = d.students.filter(
     x => x.class === frequencySelectedClass
   );
   students.forEach(s => {
-    pendingFrequency[frequencyDate][s.id] = 'P';
+    pendingFrequency[key][s.id] = 'P';
   });
   page();
+  showAlert("Todos os alunos foram marcados como presentes!.", "#F59E0B", "#f8a413");
 }
+
 
 function saveFrequency() {
+  if (!frequencySelectedClass || !frequencySelectedSubject) {
+        
+        return showAlert("Selecione uma turma e disciplina!", "#F59E0B", "#f8a413");
+    }
+  if (!frequencyDate || frequencyDate === 'undefined') {
+    return 
+  }
+
   const d = data();
+  const key = frequencyKey();
+  d.frequencySessions = d.frequencySessions || {};
+  const alreadyRegistered = !!d.frequencySessions[key];
+  const firstRegistration = !alreadyRegistered;
+  const pending = pendingFrequency[key] || {};
+  let changedCount = 0;
   const students = d.students.filter(
     x => x.class === frequencySelectedClass
   );
+
+  d.notices = d.notices || [];
+
   students.forEach(s => {
-    const status = pendingFrequency[frequencyDate]?.[s.id];
-    if (status === undefined) return;
+    if (!firstRegistration && pending[s.id] === undefined) {
+            return;
+        }
     s.attendanceByDate = s.attendanceByDate || {};
-    const old = s.attendanceByDate[frequencyDate] || 'P';
-    if (old === status) return;
-    if (old === 'F') {
-      s.absences = Math.max(0, s.absences - 1);
+    const status = pendingFrequency[key]?.[s.id] ?? 'P';
+    const old = s.attendanceByDate[key] || 'P';
+    // Atualiza as faltas somente se houver mudança
+    if (old !== status) {
+      if (old === 'F') {
+        s.absences = Math.max(0, s.absences - 1);
+      }
+      if (status === 'F') {
+        s.absences += 1;
+      }
+      s.attendanceByDate[key] = status;
+      changedCount++;
     }
-    if (status === 'F') {
-      s.absences += 1;
-    }
-    s.attendanceByDate[frequencyDate] = status;
-    addNotice(
-      s.id,
-      'Frequência atualizada',
-      'Sua frequência do dia ' +
-      frequencyDate.split('-').reverse().join('/') +
-      ' foi atualizada.'
-    );
+    // Cria uma notificação para o aluno
+    d.notices.unshift({
+      id: Date.now().toString() + Math.random().toString(36).slice(2),
+      studentId: String(s.id),
+      title: 'Frequência atualizada',
+      detail: 'Sua frequência do dia ' +
+        frequencyDate.split('-').reverse().join('/') +
+        ' foi registrada como: ' +
+        (status === 'P' ? 'Presente.' : 'Falta.') + `<br>Disciplina: ${frequencySelectedSubject}`,
+      read: false
+    });
   });
-  d.audit = d.audit || [];
-  d.audit.push(
-    'Chamada registrada: ' +
-    frequencySelectedClass +
-    ' • ' +
-    frequencyDate
-  );
+  const now = new Date().toISOString();
+    d.frequencySessions[key] = {
+        class: frequencySelectedClass,
+        subject: frequencySelectedSubject,
+        date: frequencyDate,
+        registeredAt: d.frequencySessions[key]?.registeredAt || now,
+        updatedAt: now
+    };
+    d.audit = d.audit || [];
+    d.audit.push((alreadyRegistered ? 'Chamada atualizada: ' : 'Chamada registrada: ') + frequencySelectedClass + ' • ' + frequencySelectedSubject + ' • ' + frequencyDate);
   save(d);
-  delete pendingFrequency[frequencyDate];
-  alert('Frequência registrada com sucesso.');
+  delete pendingFrequency[key];
   page();
+  showAlert("Frequência registrada com sucesso.", "#16a34a");
 }
+
 function changeFrequencyDate(value) {
-  frequencyDate = value;
-  page();
+    const date = new Date(value + 'T12:00:00');
+
+    if (date.getDay() === 0) {
+      showAlert("Não é permitido selecionar domingos!", "#F59E0B", "#f8a413");
+      frequencyDate = frequencyData();
+      document.getElementById('frequencyDate').value = frequencyData();
+      return;
+    }
+
+    frequencyDate = value;
+    page()
 }
 
 function selectFrequencyClass(value) {
-  frequencySelectedClass = value;
-  page();
+    frequencySelectedClass = value;
+    frequencySelectedSubject = '';
+    page();
 }
 
-// function openAbsenceCredit(id) {
-//   abonoStudentId = id;
-//   const d = data();
-//   const s = d.students.find(x => x.id === id);
-//   if (!s) return;
+function selectFrequencySubject(value) {
+    frequencySelectedSubject = value;
+    page();
+}
 
-//   const reason = prompt('Informe a justificativa/documento para abonar a falta de ' + s.name + ':');
-//   if (!reason || !reason.trim()) return;
+function frequencyKey(date = frequencyDate) {
+    return [frequencySelectedClass, frequencySelectedSubject, date].join('_');
+}
 
-//   s.absences = Math.max(0, s.absences - 1);
-//   d.audit = d.audit || [];
-//   d.audit.push('Abono de falta: ' + s.name + ' • ' + reason.trim());
-//   save(d);
-
-//   addNotice(
-//     s.id,
-//     'Falta abonada',
-//     'Uma falta foi abonada pela coordenação ou pelo professor responsável.'
-//   );
-
-//   page();
-//   alert('Falta abonada e registrada na auditoria.');
-// }
+function frequencySessionStatus(date = frequencyDate) {
+    const d = data();
+    const key = frequencyKey(date);
+    return d.frequencySessions?.[key] ? 'Lançada' : 'Pendente';
+}
 
 function changeAbs(id, n) {
-  const d = data();
-  const s = d.students.find(x => x.id === id);
-  if (!s) return;
-  s.absences = Math.max(0, s.absences + n);
-  save(d);
-  page();
+    const d = data();
+    const student = d.students.find(x => x.id === id);
+    if (!student) {
+        return;
+    }
+    student.absences = Math.max(0, (student.absences || 0) + n);
+    d.audit = d.audit || [];
+    d.audit.push('Alteração manual de faltas: ' + student.name + ' • Alteração: ' + n);
+    save(d);
+    page();
 }

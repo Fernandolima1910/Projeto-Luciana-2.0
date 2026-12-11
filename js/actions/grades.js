@@ -8,80 +8,151 @@ function selectGradeClass(value) {
   page();
 }
 
-function addAssessment() {
-  const className = gradeSelectedClass;
-  if (!className) {
-    alert('Selecione uma turma primeiro.');
-    return;
+// Abre o card para cadastrar ou editar uma avaliação
+window.openAssessmentForm = function (id = null) {
+  const form = document.getElementById('assessmentForm');
+  const title = document.getElementById('assessmentFormTitle');
+  const nameInput = document.getElementById('assessmentName');
+  const weightInput = document.getElementById('assessmentWeight');
+  const idInput = document.getElementById('assessmentId');
+
+  if (!form) return;
+
+  if (id) {
+    const d = data();
+    const assessment = (d.assessments[gradeSelectedClass] || [])
+      .find(a => String(a.id) === String(id));
+
+    if (!assessment) {
+      showAlert("Avaliação não encontrada.", "#dc2626");
+      return;
+    }
+
+    title.textContent = "Editar avaliação";
+    nameInput.value = assessment.name;
+    weightInput.value = assessment.weight;
+    idInput.value = assessment.id;
+  } else {
+    title.textContent = "Nova avaliação";
+    nameInput.value = "";
+    weightInput.value = "";
+    idInput.value = "";
   }
 
-  const name = prompt('Digite o nome da nova avaliação:');
-  if (!name || !name.trim()) return;
+  form.style.display = "flex";
+  nameInput.focus();
+};
 
-  const weightText = prompt('Digite o peso da avaliação:');
-  if (weightText === null) return;
+// Fecha o card
+window.closeAssessmentForm = function () {
+  const form = document.getElementById('assessmentForm');
+  if (form) form.style.display = "none";
+};
+
+// Salva uma avaliação nova ou editada
+window.saveAssessmentForm = function () {
+  const name = document.getElementById('assessmentName').value.trim();
+  const weightText = document.getElementById('assessmentWeight').value;
+  const id = document.getElementById('assessmentId').value;
+
+  if (!name) {
+    showAlert("A avaliação precisa de um nome.", "#F59E0B", "#f8a413");
+    return;
+  }
 
   const weight = Number(weightText.replace(',', '.'));
+
   if (!Number.isFinite(weight) || weight <= 0) {
-    alert('Informe um peso numérico maior que zero.');
+    showAlert("Informe um peso válido.", "#F59E0B", "#f8a413");
     return;
   }
 
   const d = data();
-  d.assessments[className] = d.assessments[className] || JSON.parse(JSON.stringify(defaultAssessments));
-  const id = 'av_' + Date.now().toString();
-  d.assessments[className].push({ id, name: name.trim(), weight });
-  d.audit = d.audit || [];
-  d.audit.push('Nova avaliação cadastrada: ' + name.trim() + ' • Turma ' + className + ' • Peso ' + weight);
-
-  save(d);
-  page();
-  alert('Avaliação adicionada com sucesso.');
-}
-
-window.editAssessment = function (id) {
   const className = gradeSelectedClass;
-  if (!className) {
-    alert('Selecione uma turma.');
-    return;
+
+  d.assessments = d.assessments || {};
+  d.assessments[className] = d.assessments[className] || [];
+
+  if (id) {
+    const assessment = d.assessments[className]
+      .find(a => String(a.id) === String(id));
+
+    if (!assessment) {
+      showAlert("Avaliação não encontrada.", "#dc2626");
+      return;
+    }
+
+    assessment.name = name;
+    assessment.weight = weight;
+
+    d.audit = d.audit || [];
+    d.audit.push('Avaliação editada: ' + name + ' • Turma ' + className);
+
+  } else {
+    const newId = 'av_' + Date.now().toString();
+
+    d.assessments[className].push({
+      id: newId,
+      name: name,
+      weight: weight
+    });
+
+    d.audit = d.audit || [];
+    d.audit.push('Nova avaliação cadastrada: ' + name + ' • Turma ' + className + ' • Peso ' + weight);
   }
 
-  const d = data();
-  if (!d.assessments) d.assessments = {};
-  if (!d.assessments[className]) d.assessments[className] = [];
-
-  const assessment = d.assessments[className].find(a => String(a.id) === String(id));
-  if (!assessment) {
-    alert('Avaliação não encontrada.');
-    return;
-  }
-
-  const name = prompt('Digite o nome da avaliação:', assessment.name);
-  if (name === null) return;
-  if (!name.trim()) {
-    alert('O nome da avaliação não pode ficar vazio.');
-    return;
-  }
-
-  const weightInput = prompt('Digite o peso da avaliação:', assessment.weight);
-  if (weightInput === null) return;
-
-  const weight = Number(weightInput.replace(',', '.'));
-  if (!Number.isFinite(weight) || weight <= 0) {
-    alert('Digite um peso válido maior que zero.');
-    return;
-  }
-
-  assessment.name = name.trim();
-  assessment.weight = weight;
   save(d);
   page();
+  showAlert(id ? "Avaliação atualizada!" : "Avaliação cadastrada!", "#16a34a");
+};
+window.cancelAssessmentEdit = function () {
+  document.getElementById('assessmentName').value = '';
+  document.getElementById('assessmentWeight').value = '';
+  document.getElementById('assessmentEditId').value = '';
+
+  document.getElementById('assessmentFormTitle').textContent =
+    'Cadastrar nova avaliação';
+
+  document.getElementById('cancelAssessmentEdit').style.display = 'none';
+};
+
+// Abre o card de exclusão
+window.openDeleteAssessment = function (id) {
+  const d = data();
+  const className = gradeSelectedClass;
+
+  const assessment = (d.assessments[className] || [])
+    .find(a => String(a.id) === String(id));
+
+  if (!assessment) {
+    showAlert("Avaliação não encontrada.", "#dc2626");
+    return;
+  }
+
+  document.getElementById('deleteAssessmentId').value = id;
+  document.getElementById('deleteAssessmentName').textContent =
+    'Avaliação: ' + assessment.name;
+
+  document.getElementById('deleteAssessmentModal').style.display = 'flex';
+};
+
+// Fecha o modal
+window.closeDeleteAssessment = function () {
+  document.getElementById('deleteAssessmentModal').style.display = 'none';
+};
+
+// Confirma e executa a exclusão
+window.confirmDeleteAssessment = function () {
+  const id = document.getElementById('deleteAssessmentId').value;
+
+  closeDeleteAssessment();
+  deleteAssessment(id);
 };
 
 window.deleteAssessment = function (id) {
   const className = gradeSelectedClass;
   if (!className) {
-    alert('Selecione uma turma.');
+    showAlert("Selecione uma turma.", "#F59E0B", "#f8a413");
     return;
   }
 
@@ -96,17 +167,12 @@ window.deleteAssessment = function (id) {
     alert('Avaliação não encontrada.');
     return;
   }
-
-  const confirmed = confirm(`Deseja excluir a avaliação "${assessment.name}"?\n\nAs notas vinculadas a ela também serão excluídas.`);
-  if (!confirmed) return;
-
   d.assessments[className] = d.assessments[className].filter(a => String(a.id) !== String(id));
   d.students.forEach(s => {
     if (s.class === className && s.grades) {
       delete s.grades[id];
     }
   });
-
   save(d);
   page();
 };
@@ -115,33 +181,27 @@ function saveGrades() {
   const d = data();
   const inputs = Array.from(document.querySelectorAll('#sessao_notas .grade'));
   if (!inputs.length) return;
-
   // 1. Valida todos os campos antes de alterar qualquer nota
   for (const input of inputs) {
     const value = input.value.trim();
     if (value === '') continue;
-
     const grade = Number(value);
     if (!Number.isFinite(grade) || grade < 0 || grade > 10) {
-      alert('Todas as notas devem estar entre 0 e 10.');
+      showAlert("As notas devem variar de 0 a 10", "#F59E0B", "#f8a413");
       input.focus();
       return;
     }
   }
-
   // 2. Processa todos os alunos em uma única passada
   const studentsById = new Map(d.students.map(s => [String(s.id), s]));
   const updatedStudents = new Map();
-
   for (const input of inputs) {
     const studentId = String(input.dataset.id);
     const assessmentId = String(input.dataset.assessment);
     const s = studentsById.get(studentId);
     if (!s) continue;
-
     s.grades = s.grades || {};
     const value = input.value.trim();
-
     if (value === '') {
       if (s.grades[assessmentId] !== undefined) {
         delete s.grades[assessmentId];
@@ -150,7 +210,6 @@ function saveGrades() {
       }
       continue;
     }
-
     const grade = Number(value);
     if (Number(s.grades[assessmentId]) !== grade) {
       s.grades[assessmentId] = grade;
@@ -158,16 +217,13 @@ function saveGrades() {
       updatedStudents.get(s.id).add(assessmentId);
     }
   }
-
   // 3. Um único aviso geral se NINGUÉM mudou
   if (updatedStudents.size === 0) {
-    alert('Nenhuma alteração foi realizada nas notas.');
+    showAlert("Nenhuma alteração nas notas.", "#F59E0B", "#f8a413");
     return;
   }
-
   // 4. Registra auditoria e salva ANTES de notificar
   d.audit = d.audit || [];
-
   for (const [studentId, changedAssessmentIds] of updatedStudents.entries()) {
     const s = studentsById.get(String(studentId));
     const assessments = d.assessments[s.class] || [];
@@ -177,25 +233,18 @@ function saveGrades() {
 
     d.audit.push('Notas atualizadas: ' + s.name + ' • ' + names.join(', '));
   }
-
-  save(d);
-
-  // 5. Notifica apenas quem teve nota alterada
+  // 5. Cria notificações para os alunos que tiveram notas alteradas
   for (const studentId of updatedStudents.keys()) {
     addNotice(
+      d,
       studentId,
       'Boletim atualizado',
       'O professor atualizou suas notas. Acesse seu boletim para consultar os resultados.'
     );
   }
-
+  // 6. Salva notas e notificações juntas
+  save(d);
   page();
-
-  // 6. Um único alerta final
-  const total = updatedStudents.size;
-  alert(
-    total === 1
-      ? 'Notas atualizadas com sucesso. 1 aluno recebeu uma notificação.'
-      : `Notas atualizadas com sucesso. ${total} alunos receberam uma notificação.`
-  );
+  // 7. Alerta final
+  showAlert("Notas atualizadas.", "#16a34a");
 }
