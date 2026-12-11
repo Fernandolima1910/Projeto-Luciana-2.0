@@ -181,12 +181,10 @@ function saveGrades() {
   const d = data();
   const inputs = Array.from(document.querySelectorAll('#sessao_notas .grade'));
   if (!inputs.length) return;
-
   // 1. Valida todos os campos antes de alterar qualquer nota
   for (const input of inputs) {
     const value = input.value.trim();
     if (value === '') continue;
-
     const grade = Number(value);
     if (!Number.isFinite(grade) || grade < 0 || grade > 10) {
       showAlert("As notas devem variar de 0 a 10", "#F59E0B", "#f8a413");
@@ -194,20 +192,16 @@ function saveGrades() {
       return;
     }
   }
-
   // 2. Processa todos os alunos em uma única passada
   const studentsById = new Map(d.students.map(s => [String(s.id), s]));
   const updatedStudents = new Map();
-
   for (const input of inputs) {
     const studentId = String(input.dataset.id);
     const assessmentId = String(input.dataset.assessment);
     const s = studentsById.get(studentId);
     if (!s) continue;
-
     s.grades = s.grades || {};
     const value = input.value.trim();
-
     if (value === '') {
       if (s.grades[assessmentId] !== undefined) {
         delete s.grades[assessmentId];
@@ -216,7 +210,6 @@ function saveGrades() {
       }
       continue;
     }
-
     const grade = Number(value);
     if (Number(s.grades[assessmentId]) !== grade) {
       s.grades[assessmentId] = grade;
@@ -224,16 +217,13 @@ function saveGrades() {
       updatedStudents.get(s.id).add(assessmentId);
     }
   }
-
   // 3. Um único aviso geral se NINGUÉM mudou
   if (updatedStudents.size === 0) {
     showAlert("Nenhuma alteração nas notas.", "#F59E0B", "#f8a413");
     return;
   }
-
   // 4. Registra auditoria e salva ANTES de notificar
   d.audit = d.audit || [];
-
   for (const [studentId, changedAssessmentIds] of updatedStudents.entries()) {
     const s = studentsById.get(String(studentId));
     const assessments = d.assessments[s.class] || [];
@@ -243,20 +233,18 @@ function saveGrades() {
 
     d.audit.push('Notas atualizadas: ' + s.name + ' • ' + names.join(', '));
   }
-
-  save(d);
-
-  // 5. Notifica apenas quem teve nota alterada
+  // 5. Cria notificações para os alunos que tiveram notas alteradas
   for (const studentId of updatedStudents.keys()) {
     addNotice(
+      d,
       studentId,
       'Boletim atualizado',
       'O professor atualizou suas notas. Acesse seu boletim para consultar os resultados.'
     );
   }
-
+  // 6. Salva notas e notificações juntas
+  save(d);
   page();
-
-  // 6. Um único alerta final
+  // 7. Alerta final
   showAlert("Notas atualizadas.", "#16a34a");
 }

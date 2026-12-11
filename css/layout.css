@@ -192,6 +192,20 @@
     opacity: 0;
     transform: translateY(-15px);
 }
+.notification-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #1c57d4;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+}
 
 @keyframes aparecer {
     from {
@@ -267,6 +281,79 @@
   }
 }
 
+/* notificação*/
+.notice-read {
+  opacity: 0.7;
+}
+
+.notice-unread {
+  border-left: 4px solid #3b82f6;
+}
+
+.notice-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.notice-status {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
+.notice-status.unread {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.notice-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.btn-notice-read,
+.btn-notice-delete {
+  padding: 7px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.btn-notice-read {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.btn-notice-delete {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.btn-notice-read:hover {
+  background: #bfdbfe;
+}
+
+.btn-notice-delete:hover {
+  background: #fecaca;
+}
+
+#documentDetails {
+  width: 100%;
+  min-height: 100px;
+  max-height: 200px;
+  resize: vertical;
+  box-sizing: border-box;
+  padding: 12px;
+  font: inherit;
+}
 /* Responsividade do portal */
 @media (max-width: 850px) {
   .sidebar {

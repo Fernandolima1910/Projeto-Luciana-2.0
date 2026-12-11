@@ -160,6 +160,15 @@ function teacherPage(p, d) {
     const selected = classes.includes(frequencySelectedClass) ? frequencySelectedClass : '';
     const students = selected ? d.students.filter(s => s.class === selected) : [];
     const date = frequencyDate;
+    if (selected && date) {
+  pendingFrequency[date] = pendingFrequency[date] || {};
+
+  students.forEach(s => {
+    if (pendingFrequency[date][s.id] === undefined) {
+      pendingFrequency[date][s.id] = frequencyStatus(s, date) || 'P';
+    }
+  });
+}
     const present = students.filter(s => frequencyStatus(s, date) === 'P').length;
     const absent = students.filter(s => frequencyStatus(s, date) === 'F').length;
     const risk = students.filter(s => attendance(s) < 75).length;

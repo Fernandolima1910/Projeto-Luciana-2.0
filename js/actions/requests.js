@@ -87,3 +87,27 @@ document.addEventListener('submit', e => {
     page();
   }
 });
+
+function submitDocumentRequest(event, studentId) {
+  event.preventDefault();
+
+  const d = data();
+  const type = $('#documentType').value;
+  const details = $('#documentDetails').value.trim();
+
+  if (!type) return;
+
+  d.requests.push({
+    id: Date.now().toString(),
+    studentId: String(studentId),
+    type,
+    details,
+    date: new Date().toLocaleDateString('pt-BR'),
+    status: 'Pendente'
+  });
+
+  save(d);
+  showAlert('Solicitação enviada com sucesso!', '#10B981', '#059669');
+
+  page();
+}

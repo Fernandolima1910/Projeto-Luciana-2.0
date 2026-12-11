@@ -24,13 +24,37 @@ function pageTitle(p) {
 }
 
 function navFor(r, a) {
-  const items = r === 'aluno'
-    ? [['inicio', 'Visão geral'], ['boletim', 'Meu boletim'], ['notificacoes', 'Notificações'], ['documentos', 'Solicitar documentos']]
-    : r === 'professor'
-    ? [['inicio', 'Visão geral'], ['turmas', 'Minhas turmas'], ['notas', 'Lançamento de notas'], ['frequencia', 'Frequência']]
-    : [['inicio', 'Visão geral'], ['alunos', 'Cadastro de alunos'], ['indicadores', 'Indicadores acadêmicos'], ['solicitacoes', 'Solicitações']];
+  const user = JSON.parse(sessionStorage.getItem('eduUser') || 'null');
+  const aluno_id = user?.id;
 
-  return items.map(([p, t]) => `<a class="${a === p ? 'active' : ''}" href="portal.html#${p}">${t}</a>`).join('');
+  const unread = r === 'aluno'
+    ? noticesNoRead(aluno_id)
+    : 0;
+
+  const items = r === 'aluno'
+    ? [
+        ['inicio', 'Visão geral'],
+        ['boletim', 'Meu boletim'],
+        ['notificacoes', `Notificações ${unread > 0 ? `<span class="notification-count">${unread}</span>` : ''}`],
+        ['documentos', 'Solicitar documentos']
+      ]
+    : r === 'professor'
+    ? [
+        ['inicio', 'Visão geral'],
+        ['turmas', 'Minhas turmas'],
+        ['notas', 'Lançamento de notas'],
+        ['frequencia', 'Frequência']
+      ]
+    : [
+        ['inicio', 'Visão geral'],
+        ['alunos', 'Cadastro de alunos'],
+        ['indicadores', 'Indicadores acadêmicos'],
+        ['solicitacoes', 'Solicitações']
+      ];
+
+  return items.map(([p, t]) =>
+    `<a class="${a === p ? 'active' : ''}" href="portal.html#${p}">${t}</a>`
+  ).join('');
 }
 
 function shell(user, active, content) {

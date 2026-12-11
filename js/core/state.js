@@ -34,7 +34,19 @@ const defaultAssessments = [
 // Estado temporário da interface (mantém filtros selecionados ao re-renderizar)
 let frequencySelectedClass = '';
 let gradeSelectedClass = '';
-let frequencyDate = '2026-12-06';
+function frequencyData(){
+  date = new Date()
+  if(date.getDay() === 0){
+    date.setDate(date.getDate() + 1);
+  }
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+let frequencyDate = frequencyData();
 let frequencySearch = '';
 let abonoStudentId = null;
 
@@ -43,6 +55,7 @@ let abonoStudentId = null;
  */
 function data() {
   let d = JSON.parse(localStorage.getItem(KEY) || 'null');
+
   if (!d) {
     d = JSON.parse(JSON.stringify(initial));
   }
@@ -53,20 +66,38 @@ function data() {
   d.audit = d.audit || [];
   d.assessments = d.assessments || {};
 
-  // Garante que cada turma tenha sua lista de avaliações configurada
-  const classes = [...new Set(d.students.map(s => s.class).filter(c => c && c !== '—'))];
-  classes.forEach(className => {
-    if (!d.assessments[className]) {
-      d.assessments[className] = JSON.parse(JSON.stringify(defaultAssessments));
+  // Define senha padrão para alunos que ainda não possuem senha
+  d.students.forEach(s => {
+    if (!s.password) {
+      s.password = '1234';
     }
   });
 
-  // Compatibilidade: migra campos soltos (n1, n2, n3) para o objeto grades
+  // Garante que cada turma tenha avaliações configuradas
+  const classes = [...new Set(
+    d.students.map(s => s.class).filter(c => c && c !== '—')
+  )];
+
+  classes.forEach(className => {
+    if (!d.assessments[className]) {
+      d.assessments[className] =
+        JSON.parse(JSON.stringify(defaultAssessments));
+    }
+  });
+
+  // Migra notas antigas
   d.students.forEach(s => {
     s.grades = s.grades || {};
-    if (s.grades.n1 === undefined && s.n1 !== undefined) s.grades.n1 = s.n1;
-    if (s.grades.n2 === undefined && s.n2 !== undefined) s.grades.n2 = s.n2;
-    if (s.grades.n3 === undefined && s.n3 !== undefined) s.grades.n3 = s.n3;
+
+    if (s.grades.n1 === undefined && s.n1 !== undefined)
+      s.grades.n1 = s.n1;
+
+    if (s.grades.n2 === undefined && s.n2 !== undefined)
+      s.grades.n2 = s.n2;
+
+    if (s.grades.n3 === undefined && s.n3 !== undefined)
+      s.grades.n3 = s.n3;
+
     s.absences = Number(s.absences) || 0;
   });
 

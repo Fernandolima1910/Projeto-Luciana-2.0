@@ -46,15 +46,15 @@ function today() {
 /**
  * Registra uma notificação para o aluno e salva no banco local.
  */
-function addNotice(studentId, title, detail) {
-  const d = data();
+function addNotice(d, studentId, title, detail) {
+  d.notices = d.notices || [];
+
   d.notices.unshift({
     id: Date.now().toString() + Math.random().toString(36).slice(2),
-    studentId,
+    studentId: String(studentId),
     title,
     detail,
     date: today(),
     read: false
   });
-  save(d);
 }
