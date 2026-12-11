@@ -36,7 +36,7 @@ function navFor(r, a) {
         ['inicio', 'Visão geral'],
         ['boletim', 'Meu boletim'],
         ['notificacoes', `Notificações ${unread > 0 ? `<span class="notification-count">${unread}</span>` : ''}`],
-        ['documentos', 'Solicitar documentos']
+        ['documentos', 'Solicitações']
       ]
     : r === 'professor'
     ? [

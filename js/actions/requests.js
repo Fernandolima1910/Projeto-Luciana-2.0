@@ -72,16 +72,18 @@ function finishRequest(id) {
   save(d);
 
   const student = d.students.find(s => s.id === request.studentId || s.name === request.student);
+
   if (student) {
     addNotice(
+        d,
       student.id,
       'Solicitação concluída',
       'Sua solicitação de ' + request.type.toLowerCase() + ' foi concluída.'
     );
   }
-
+  save(d)
   page();
-  alert('Solicitação concluída com sucesso.');
+  showAlert("Solicitação Concluida.", "#16a34a");
 }
 
 // Delegação de eventos para formulários injetados dinamicamente no DOM
@@ -131,7 +133,6 @@ function submitDocumentRequest(event, studentId) {
   const d = data();
   const type = $('#documentType').value;
   const details = $('#documentDetails').value.trim();
-
   if (!type) return;
 
   d.requests.push({
@@ -144,7 +145,6 @@ function submitDocumentRequest(event, studentId) {
   });
 
   save(d);
-  showAlert('Solicitação enviada com sucesso!', '#10B981', '#059669');
-
   page();
+  showAlert('Solicitação enviada com sucesso!', '#10B981', '#059669');
 }

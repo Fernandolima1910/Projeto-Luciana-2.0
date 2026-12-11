@@ -54,20 +54,32 @@ function coordPage(p, d) {
 
   if (p === 'solicitacoes') {
     return head('Solicitações de documentos', 'Acompanhe os pedidos enviados pelos alunos.') + `
-    <div class="list">
-      ${d.requests.map((r, i) => `
-        <div class="list-item">
-          <div>
-            <b>${r.type}</b>
-            <p>${r.student} • ${r.date}</p>
-          </div>
-          <div class="actions">
-            <span class="badge warn">${r.status}</span>
-            ${r.status !== 'Concluída' ? `<button class="btn success" onclick="finishRequest('${r.id}')">Concluir</button>` : '<span class="badge good">Finalizada</span>'}
-          </div>
+  <div class="list">
+    ${[...(d.requests || [])].sort((a, b) => {
+      const statusA = (a.status || 'Pendente').toLowerCase();
+      const statusB = (b.status || 'Pendente').toLowerCase();
+
+      const pendenteA = statusA === 'pendente';
+      const pendenteB = statusB === 'pendente';
+
+      return Number(pendenteB) - Number(pendenteA);
+    }).map((r, i) => `
+      <div class="list-item">
+        <div>
+          <b>${r.type}</b>
+          <p>${r.studentId} • ${r.date}</p>
         </div>
-      `).join('') || '<div class="card empty">Nenhuma solicitação recebida.</div>'}
-    </div>`;
+        <div class="actions">
+          <span class="badge warn">${r.status || 'Pendente'}</span>
+          ${r.status !== 'Concluída'
+            ? `<button class="btn success" onclick="finishRequest('${r.id}')">Concluir</button>`
+            : '<span class="badge good">Finalizada</span>'
+          }
+        </div>
+      </div>
+    `).join('') || '<div class="card empty">Nenhuma solicitação recebida.</div>'}
+  </div>
+`;
   }
 
   if (p === 'indicadores') {
