@@ -174,7 +174,7 @@ function coordPage(p, d) {
     return head('Indicadores acadêmicos', 'Visão geral para acompanhamento da coordenação.') + `
     <div class="grid">
       ${kpi('Alunos cadastrados', d.students.length, 'Base demonstrativa')}
-      ${kpi('Média geral', (d.students.reduce((a, s) => a + Number(average(s)), 0) / Math.max(d.students.length, 1)).toFixed(1), 'Média das avaliações')}
+      ${kpi('Alertas de nota', (d.students.filter(( s) => Number(average(s))<= 8).length), 'Alunos em risco de reprovarem')}
       ${kpi('Em alerta de frequência', d.students.filter(s => attendance(s) < 80).length, 'Abaixo de 80%')}
     </div>
     <div class="card">
