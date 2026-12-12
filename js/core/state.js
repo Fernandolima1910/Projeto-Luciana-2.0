@@ -80,7 +80,16 @@ const defaultAssessments = [
 // Estado temporário da interface (mantém filtros selecionados ao re-renderizar)
 let frequencySelectedClass = '';
 let frequencySelectedSubject = '';
+
+let gradeSelectedCourse = '';
 let gradeSelectedClass = '';
+let gradeSelectedSubject = '';
+
+// Filtros dos indicadores acadêmicos da coordenação.
+let coordSelectedCourse = '';
+let coordSelectedClass = '';
+let coordSelectedSubject = '';
+
 function frequencyData() {
   const date = new Date();
   if(date.getDay() === 0){
@@ -211,14 +220,27 @@ function data() {
       .map(s => s.class)
       .filter(c => c && c !== '—')
   ]);
-
-  // Garante avaliações para cada turma
+  
+  // Garante avaliações para cada turma e preserva as avaliações existentes.
   classNames.forEach(className => {
-    if (!d.assessments[className]) {
+
+    // Cria as avaliações padrão somente se a turma ainda não possuir avaliações.
+    if (!Array.isArray(d.assessments[className])) {
       d.assessments[className] =
         JSON.parse(JSON.stringify(defaultAssessments));
     }
+
+    // Identifica avaliações que ainda não possuem disciplina vinculada.
+    d.assessments[className].forEach(assessment => {
+
+      if (assessment.subjectId === undefined || assessment.subjectId === '') {
+        assessment.subjectId = null;
+      }
+
+    });
+
   });
+
 
   // Migra notas antigas
   d.students.forEach(s => {

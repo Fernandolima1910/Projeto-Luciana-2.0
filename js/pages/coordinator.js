@@ -464,38 +464,177 @@ function coordPage(p, d) {
 `;
   }
 
+  
   if (p === 'indicadores') {
-    return head('Indicadores acadêmicos', 'Visão geral para acompanhamento da coordenação.') + `
-    <div class="grid">
-      ${kpi('Alunos cadastrados', d.students.length, 'Base demonstrativa')}
-      ${kpi('Alertas de nota', (d.students.filter(( s) => Number(average(s))<= 8).length), 'Alunos em risco de reprovarem')}
-      ${kpi('Em alerta de frequência', d.students.filter(s => attendance(s) < 80).length, 'Abaixo de 80%')}
-    </div>
-    <div class="card">
-      <div class="toolbar" style="align-items:end;justify-content:space-between">
-        <div>
-          <h3 class="section-title">Acompanhamento por aluno</h3>
-          <p class="muted">Pesquise um estudante pela matrícula.</p>
-        </div>
-        <div class="field search-field">
-          <label for="coordinatorEnrollmentSearch">Filtrar por matrícula</label>
-          <input id="coordinatorEnrollmentSearch" inputmode="numeric" type="search" placeholder="Digite a matrícula..." oninput="filterCoordinatorStudents(this.value)">
-        </div>
-      </div>
-      <div id="coordinatorStudentList">
-        ${d.students.map(s => `
-          <div class="list-item coordinator-student-row" data-enrollment="${s.id}">
-            <div>
-              <b>${s.name}</b>
-              <p>Matrícula ${s.id} • Média ${average(s)} • ${s.absences} faltas</p>
-            </div>
-            <span class="badge ${attendance(s) < 80 ? 'bad' : 'good'}">${attendance(s)}% presença</span>
+      const courses = getAcademicCourses(d);
+
+      const selectedCourse = coordSelectedCourse;
+      const selectedClass = coordSelectedClass;
+      const selectedSubject = coordSelectedSubject;
+
+      const classes = getAcademicClasses(d, selectedCourse);
+      const subjects = getAcademicSubjects(d, selectedCourse);
+
+      const students = getAcademicStudents(
+          d,
+          selectedCourse,
+          selectedClass
+      );
+
+      const selectedStudents = students.filter(student => {
+          if (!selectedSubject) return true;
+
+          return assessmentList(student.class, selectedSubject).length > 0;
+      });
+
+      const averageStudents = selectedStudents.filter(student => {
+          return !selectedSubject ||
+              assessmentList(student.class, selectedSubject).length > 0;
+      });
+
+      const averageValue = averageStudents.length
+          ? (
+              averageStudents.reduce((total, student) => {
+                  return total + Number(
+                      selectedSubject
+                          ? averageBySubject(student, selectedSubject)
+                          : average(student)
+                  );
+              }, 0) / averageStudents.length
+          ).toFixed(1)
+          : '0.0';
+
+      const frequencyAlerts = selectedSubject
+          ? selectedStudents.filter(student =>
+              attendanceBySubject(
+                  student,
+                  subjects.find(subject =>
+                      String(subject.id) === String(selectedSubject)
+                  )?.name || ''
+              ) < 80
+          ).length
+          : selectedStudents.filter(student => attendance(student) < 80).length;
+
+      return head(
+          'Indicadores acadêmicos',
+          'Visão geral para acompanhamento da coordenação.'
+      ) + `
+
+      <div class="card">
+        <h3 class="section-title">Filtros acadêmicos</h3>
+
+        <div class="grid">
+          <div class="field">
+            <label for="coordinatorCourse">Curso</label>
+            <select id="coordinatorCourse"
+                    onchange="selectCoordinatorCourse(this.value)">
+              <option value="">Todos os cursos</option>
+              ${courses.map(course => `
+                <option value="${course.id}"
+                  ${String(course.id) === String(selectedCourse) ? 'selected' : ''}>
+                  ${course.name}
+                </option>
+              `).join('')}
+            </select>
           </div>
-        `).join('')}
+
+          <div class="field">
+            <label for="coordinatorClass">Turma</label>
+            <select id="coordinatorClass"
+                    onchange="selectCoordinatorClass(this.value)">
+              <option value="">Todas as turmas</option>
+              ${classes.map(classItem => `
+                <option value="${classItem.name}"
+                  ${classItem.name === selectedClass ? 'selected' : ''}>
+                  ${classItem.name}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="coordinatorSubject">Disciplina</label>
+            <select id="coordinatorSubject"
+                    onchange="selectCoordinatorSubject(this.value)">
+              <option value="">Todas as disciplinas</option>
+              ${subjects.map(subject => `
+                <option value="${subject.id}"
+                  ${String(subject.id) === String(selectedSubject) ? 'selected' : ''}>
+                  ${subject.name}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+        </div>
       </div>
-      <p id="coordinatorNoMatch" class="muted" style="display:none">Nenhum aluno encontrado com essa matrícula.</p>
-    </div>`;
+
+      <div class="grid">
+        ${kpi('Alunos encontrados', selectedStudents.length, 'Conforme os filtros')}
+        ${kpi('Média acadêmica', averageValue, 'Média dos alunos selecionados')}
+        ${kpi('Alertas de frequência', frequencyAlerts, 'Abaixo de 80%')}
+      </div>
+
+      <div class="card">
+        <div class="toolbar" style="align-items:end;justify-content:space-between">
+          <div>
+            <h3 class="section-title">Acompanhamento por aluno</h3>
+            <p class="muted">Pesquise um estudante pela matrícula.</p>
+          </div>
+
+          <div class="field search-field">
+            <label for="coordinatorEnrollmentSearch">Filtrar por matrícula</label>
+            <input id="coordinatorEnrollmentSearch"
+                  inputmode="numeric"
+                  type="search"
+                  placeholder="Digite a matrícula..."
+                  oninput="filterCoordinatorStudents(this.value)">
+          </div>
+        </div>
+
+        <div id="coordinatorStudentList">
+          ${selectedStudents.map(student => {
+              const studentAverage = selectedSubject
+                  ? averageBySubject(student, selectedSubject)
+                  : average(student);
+
+              const studentAttendance = selectedSubject
+                  ? attendanceBySubject(
+                      student,
+                      subjects.find(subject =>
+                          String(subject.id) === String(selectedSubject)
+                      )?.name || ''
+                  )
+                  : attendance(student);
+
+              return `
+                <div class="list-item coordinator-student-row"
+                    data-enrollment="${student.id}">
+                  <div>
+                    <b>${student.name}</b>
+                    <p>
+                      Matrícula ${student.id} •
+                      Turma ${student.class} •
+                      Média ${studentAverage} •
+                      ${studentAttendance}% de frequência
+                    </p>
+                  </div>
+
+                  <span class="badge ${studentAttendance < 80 ? 'bad' : 'good'}">
+                    ${studentAttendance}% presença
+                  </span>
+                </div>
+              `;
+          }).join('')}
+        </div>
+
+        <p id="coordinatorNoMatch"
+          class="muted"
+          style="display:${selectedStudents.length ? 'none' : ''}">
+          Nenhum aluno encontrado com os filtros selecionados.
+        </p>
+      </div>`;
   }
+
 
   // Tela padrão: #inicio
   return head('Painel da coordenação', 'Acompanhe cadastros, rendimento e solicitações.') + `
@@ -526,4 +665,25 @@ function filterCoordinatorStudents(value) {
   const empty = document.getElementById('coordinatorNoMatch');
   if (empty) empty.style.display = shown ? 'none' : '';
 
+}
+
+// Atualiza o curso selecionado nos indicadores da coordenação.
+function selectCoordinatorCourse(value) {
+    coordSelectedCourse = value;
+    coordSelectedClass = '';
+    coordSelectedSubject = '';
+    page();
+}
+
+// Atualiza a turma selecionada nos indicadores da coordenação.
+function selectCoordinatorClass(value) {
+    coordSelectedClass = value;
+    coordSelectedSubject = '';
+    page();
+}
+
+// Atualiza a disciplina selecionada nos indicadores da coordenação.
+function selectCoordinatorSubject(value) {
+    coordSelectedSubject = value;
+    page();
 }
