@@ -9,7 +9,7 @@ function normalizeStudentName(name) {
 }
 
 // Valida os dados recebidos no cadastro.
-function validateStudentData(id, name, students, course, email, phone) {
+function validateStudentData(id, name, students, course, email, phone, ignoreId = null) {
 
     const errors = [];
 
@@ -47,9 +47,13 @@ function validateStudentData(id, name, students, course, email, phone) {
     }
 
     // Verifica se a matrícula já está cadastrada.
-    if (id && students.some(s => String(s.id) === id)) {
-        errors.push('Matrícula já cadastrada.');
+    if (id && students.some(s =>
+        String(s.id) === String(id) &&
+        String(s.id) !== String(ignoreId)
+    )) {
+        errors.push('Já existe um aluno cadastrado com essa matrícula.');
     }
+
     return errors;
 }
 
@@ -148,3 +152,156 @@ function submitDocumentRequest(event, studentId) {
   page();
   showAlert('Solicitação enviada com sucesso!', '#10B981', '#059669');
 }
+window.openEditStudent = function(id) {
+    const d = data();
+
+    const student = d.students.find(s =>
+        String(s.id) === String(id)
+    );
+
+    if (!student) {
+        showAlert('Aluno não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    document.getElementById('editStudentId').value = student.id;
+    document.getElementById('editStudentName').value = student.name || '';
+    document.getElementById('editStudentCourse').value = student.course || '';
+    document.getElementById('editStudentEmail').value = student.email || '';
+    document.getElementById('editStudentPhone').value = student.phone || '';
+    document.getElementById('editStudentAddress').value = student.address || '';
+
+    document.getElementById('editStudentModal').style.display = 'flex';
+};
+
+
+window.closeEditStudent = function() {
+    document.getElementById('editStudentModal').style.display = 'none';
+};
+
+//Edição do aluno
+window.saveStudentEdit = function() {
+    const d = data();
+
+    const id = document.getElementById('editStudentId').value;
+
+    const student = d.students.find(s => String(s.id) === String(id));
+
+    if (!student) {
+        showAlert('Aluno não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const name = document.getElementById('editStudentName').value.trim();
+    const course = document.getElementById('editStudentCourse').value.trim();
+    const email = document.getElementById('editStudentEmail').value.trim();
+    const phone = document.getElementById('editStudentPhone').value.trim();
+    const address = document.getElementById('editStudentAddress').value.trim();
+
+    const errors = validateStudentData(id, name, d.students, course, email, phone, id);
+
+    if (errors.length > 0) {
+        showAlert(errors.join('\n'), "#F59E0B", "#f8a413");
+        return;
+    }
+
+    student.name = name;
+    student.course = course;
+    student.email = email;
+    student.phone = phone;
+    student.address = address;
+
+    d.audit.push({
+        action: 'Edição de aluno',
+        detail: `Dados do aluno ${student.name} (${student.id}) foram atualizados.`,
+        date: new Date().toISOString()
+    });
+
+    save(d);
+
+    closeEditStudent();
+    page();
+
+    showAlert('Dados do aluno atualizados com sucesso.', "#16a34a");
+};
+
+// Abre a confirmação de exclusão.
+window.openDeleteStudent = function(id) {
+    const d = data();
+
+    const student = d.students.find(s =>
+        String(s.id) === String(id)
+    );
+
+    if (!student) {
+        showAlert('Aluno não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    // Guarda a matrícula do aluno selecionado.
+    document.getElementById('deleteStudentId').value = student.id;
+
+    // Exibe o nome do aluno na confirmação.
+    document.getElementById('deleteStudentName').textContent =
+        student.name + ' — Matrícula: ' + student.id;
+
+    // Abre o modal.
+    document.getElementById('deleteStudentModal').style.display = 'flex';
+};
+
+
+// Fecha a confirmação sem excluir.
+window.closeDeleteStudent = function() {
+    document.getElementById('deleteStudentModal').style.display = 'none';
+};
+
+
+// Executa a exclusão após a confirmação.
+window.confirmDeleteStudent = function() {
+    const d = data();
+
+    const id = document.getElementById('deleteStudentId').value;
+
+    const student = d.students.find(s =>
+        String(s.id) === String(id)
+    );
+
+    if (!student) {
+        showAlert('Aluno não encontrado.', "#F59E0B", "#f8a413");
+        closeDeleteStudent();
+        return;
+    }
+
+    // Remove o aluno da lista.
+    d.students = d.students.filter(s =>
+        String(s.id) !== String(id)
+    );
+
+    // Remove as notificações associadas ao aluno.
+    d.notices = (d.notices || []).filter(n =>
+        String(n.studentId) !== String(id)
+    );
+
+    // Remove as solicitações associadas ao aluno.
+    d.requests = (d.requests || []).filter(r =>
+        String(r.studentId) !== String(id)
+    );
+
+    // Registra a operação na auditoria.
+    d.audit = d.audit || [];
+
+    d.audit.push({
+        action: 'Exclusão de aluno',
+        detail: `O aluno ${student.name} (${student.id}) foi excluído.`,
+        date: new Date().toISOString()
+    });
+
+    // Salva as alterações.
+    save(d);
+
+    // Fecha o modal e atualiza a página.
+    closeDeleteStudent();
+    page();
+
+    showAlert('Aluno excluído com sucesso.', "#16a34a");
+};
