@@ -4,17 +4,300 @@
  */
 
 function coordPage(p, d) {
+  // GERENCIAMENTO DE CURSOS, DISCIPLINAS E TURMAS
+  if (p === 'cursos') {
+
+    return head(
+      'Gerenciamento acadêmico',
+      'Cadastre cursos, disciplinas e organize as turmas.'
+    ) + `
+
+    <!-- CADASTRO DE CURSOS -->
+    <div class="card">
+
+      <h3 class="section-title">Cadastro de cursos</h3>
+      <p class="muted">Cadastre os cursos oferecidos pela instituição.</p>
+
+      <form id="courseForm" class="toolbar">
+
+        <input
+          type="text"
+          id="newCourseName"
+          placeholder="Nome do curso"
+          required
+        >
+
+        <button type="submit" class="btn primary">
+          Cadastrar curso
+        </button>
+
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Curso</th>
+              <th>Disciplinas</th>
+              <th>Turmas</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${d.courses.map(course => `
+              <tr>
+                <td>${course.name}</td>
+
+                <td>
+                  ${d.subjects.filter(s =>
+                    String(s.courseId) === String(course.id)
+                  ).length}
+                </td>
+
+                <td>
+                  ${d.classes.filter(c =>
+                    String(c.courseId) === String(course.id)
+                  ).length}
+                </td>
+
+                <td>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="btn outline btn-small"
+                      onclick="editCourse('${course.id}')">
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn danger btn-small"
+                      onclick="deleteCourse('${course.id}')">
+                      Excluir
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `).join('') || `
+              <tr>
+                <td colspan="4">Nenhum curso cadastrado.</td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- CADASTRO DE DISCIPLINAS -->
+    <div class="card">
+
+      <h3 class="section-title">Cadastro de disciplinas</h3>
+
+      <p class="muted">
+        Selecione um curso e cadastre as disciplinas que fazem parte dele.
+      </p>
+
+      <form id="subjectForm" class="toolbar">
+
+        <select id="subjectCourse" required>
+          <option value="">Selecione o curso</option>
+
+          ${d.courses.map(course => `
+            <option value="${course.id}">
+              ${course.name}
+            </option>
+          `).join('')}
+
+        </select>
+
+        <input
+          type="text"
+          id="newSubjectName"
+          placeholder="Nome da disciplina"
+          required
+        >
+
+        <button type="submit" class="btn primary">
+          Cadastrar disciplina
+        </button>
+
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Disciplina</th>
+              <th>Curso</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${d.subjects.map(subject => {
+              const course = d.courses.find(c =>
+                String(c.id) === String(subject.courseId)
+              );
+
+              return `
+                <tr>
+                  <td>${subject.name}</td>
+                  <td>${course ? course.name : 'Curso não encontrado'}</td>
+
+                  <td>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn outline btn-small"
+                        onclick="editSubject('${subject.id}')">
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn danger btn-small"
+                        onclick="deleteSubject('${subject.id}')">
+                        Excluir
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('') || `
+              <tr>
+                <td colspan="3">Nenhuma disciplina cadastrada.</td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- CADASTRO DE TURMAS -->
+    <div class="card">
+
+      <h3 class="section-title">Cadastro de turmas</h3>
+
+      <p class="muted">
+        Crie turmas e vincule cada uma ao seu respectivo curso.
+      </p>
+
+      <form id="classForm" class="toolbar">
+
+        <select id="classCourse" required>
+          <option value="">Selecione o curso</option>
+
+          ${d.courses.map(course => `
+            <option value="${course.id}">
+              ${course.name}
+            </option>
+          `).join('')}
+
+        </select>
+
+        <input
+          type="text"
+          id="newClassName"
+          placeholder="Identificação da turma (Ex.: DWM-N2)"
+          required
+        >
+
+        <button type="submit" class="btn primary">
+          Cadastrar turma
+        </button>
+
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Turma</th>
+              <th>Curso</th>
+              <th>Alunos</th>
+              <th>Disciplinas</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${d.classes.map(classItem => {
+              const course = d.courses.find(c =>
+                String(c.id) === String(classItem.courseId)
+              );
+
+              const subjects = d.subjects.filter(s =>
+                String(s.courseId) === String(classItem.courseId)
+              );
+
+              const students = d.students.filter(s =>
+                String(s.class) === String(classItem.name)
+              );
+
+              return `
+                <tr>
+                  <td>${classItem.name}</td>
+                  <td>${course ? course.name : 'Curso não encontrado'}</td>
+                  <td>${students.length}</td>
+                  <td>${subjects.length}</td>
+
+                  <td>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn outline btn-small"
+                        onclick="editClass('${classItem.id}')">
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn danger btn-small"
+                        onclick="deleteClass('${classItem.id}')">
+                        Excluir
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('') || `
+              <tr>
+                <td colspan="5">Nenhuma turma cadastrada.</td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    `;
+  }
+
   if (p === 'alunos') {
     return head('Cadastro centralizado de alunos', 'Consulte e cadastre estudantes no sistema.') + `
     <div class="card">
       <form id="studentForm" class="toolbar">
         <input id="newName" type="text" placeholder="Nome completo do aluno" required>
         <input id="newId" type="text" inputmode="numeric" pattern="[0-9]+" placeholder="Matrícula" required>
-        <input id="newCourse" type="text" placeholder="Curso" required>
+        <select id="newCourse" required
+                onchange="updateStudentClassOptions('newCourse', 'newClass')">
+          <option value="">Selecione o curso</option>
+          ${d.courses.map(course => `
+            <option value="${course.name}">
+              ${course.name}
+            </option>
+          `).join('')}
+        </select>
+        <select id="newClass" required>
+          <option value="">Selecione primeiro um curso</option>
+        </select>
         <input id="newEmail" type="email" placeholder="E-mail">
         <input id="newPhone" type="tel" placeholder="Contato / Telefone">
         <input id="newAddress" type="text" placeholder="Endereço">
-
         <button class="btn primary" type="submit">
             Adicionar aluno
         </button>
@@ -73,7 +356,18 @@ function coordPage(p, d) {
 
               <div class="field">
                   <label for="editStudentCourse">Curso</label>
-                  <input type="text" id="editStudentCourse" required>
+                  <select id="editStudentCourse" required onchange="updateStudentClassOptions('editStudentCourse', 'editStudentClass')">
+                      <option value="">Selecione o curso</option>
+
+                      ${d.courses.map(course => `
+                          <option value="${course.name}">
+                              ${course.name}
+                          </option>
+                      `).join('')}
+                  </select>
+                  <select id="editStudentClass" required>
+                      <option value="">Selecione primeiro um curso</option>
+                  </select>
               </div>
 
               <div class="field">
@@ -143,18 +437,24 @@ function coordPage(p, d) {
   if (p === 'solicitacoes') {
     return head('Solicitações de documentos', 'Acompanhe os pedidos enviados pelos alunos.') + `
     <div class="list">
-      ${d.requests.map((r, i) => `
+      ${d.requests.map((r, i) => {
+          const student = d.students.find(s =>
+              String(s.id) === String(r.studentId)
+          );
+
+          return `
         <div class="list-item">
           <div>
             <b>${r.type}</b>
-            <p>${r.student} • ${r.date}</p>
+            <p>${student ? student.name : 'Aluno não encontrado'} • ${r.date}</p>
           </div>
           <div class="actions">
             <span class="badge warn">${r.status}</span>
             ${r.status !== 'Concluída' ? `<button class="btn success" onclick="finishRequest('${r.id}')">Concluir</button>` : '<span class="badge good">Finalizada</span>'}
           </div>
         </div>
-      `).join('') || '<div class="card empty">Nenhuma solicitação recebida.</div>'}
+      `;
+      }).join('') || '<div class="card empty">Nenhuma solicitação recebida.</div>'}
     </div>`;
   }
 
@@ -200,6 +500,7 @@ function coordPage(p, d) {
   </div>
   <div class="actions">
     <a class="btn primary" href="#alunos">Gerenciar alunos</a>
+    <a class="btn outline" href="#cursos">Cursos e turmas</a>
     <a class="btn outline" href="#indicadores">Ver indicadores</a>
     <a class="btn outline" href="#solicitacoes">Ver solicitações</a>
   </div>`;

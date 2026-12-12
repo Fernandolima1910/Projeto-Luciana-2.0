@@ -8,6 +8,80 @@ function normalizeStudentName(name) {
     return String(name || '').trim().replace(/\s+/g, ' ');
 }
 
+// Atualiza as opções de turma conforme o curso selecionado.
+function updateStudentClassOptions(courseSelectId, classSelectId, selectedClass = '') {
+    const courseSelect = document.getElementById(courseSelectId);
+    const classSelect = document.getElementById(classSelectId);
+
+    if (!courseSelect || !classSelect) return;
+
+    const d = data();
+
+    // Localiza o curso selecionado.
+    const course = d.courses.find(c => c.name === courseSelect.value);
+
+    // Limpa as opções anteriores.
+    classSelect.innerHTML = '';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = course
+        ? 'Selecione a turma'
+        : 'Selecione primeiro um curso';
+
+    classSelect.appendChild(defaultOption);
+
+    // Sem curso selecionado, não há turmas para exibir.
+    if (!course) return;
+
+    // Adiciona somente as turmas vinculadas ao curso.
+    const classes = d.classes.filter(
+        c => String(c.courseId) === String(course.id)
+    );
+
+    classes.forEach(classItem => {
+        const option = document.createElement('option');
+        option.value = classItem.name;
+        option.textContent = classItem.name;
+
+        classSelect.appendChild(option);
+    });
+
+    // Restaura a turma selecionada, caso exista.
+    classSelect.value = selectedClass;
+}
+
+// Normaliza nomes de cursos, disciplinas e turmas.
+function normalizeAcademicName(name) {
+    return String(name || '').trim().replace(/\s+/g, ' ');
+}
+
+// Verifica se já existe um nome cadastrado.
+function academicNameExists(items, name, ignoreId = null) {
+    const normalized = normalizeAcademicName(name).toLowerCase();
+
+    return items.some(item =>
+        String(item.id) !== String(ignoreId) &&
+        normalizeAcademicName(item.name).toLowerCase() === normalized
+    );
+}
+
+// Registra operações acadêmicas na auditoria.
+function registerAcademicAudit(d, action, detail) {
+    d.audit = d.audit || [];
+
+    d.audit.push({
+        action,
+        detail,
+        date: new Date().toISOString()
+    });
+}
+
+// Gera identificadores únicos para os novos registros.
+function generateAcademicId(prefix) {
+    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 // Valida os dados recebidos no cadastro.
 function validateStudentData(id, name, students, course, email, phone, ignoreId = null) {
 
@@ -58,11 +132,8 @@ function validateStudentData(id, name, students, course, email, phone, ignoreId 
 }
 
 // Cria um objeto padronizado para o novo aluno.
-function createStudent(id, name, course, email, phone, address) {
-    return {
-        id: id, name: name, course: course, email: email, phone: phone, address: address,
-        class: '—', grades: {}, absences: 0, attendanceByDate: {}
-    };
+function createStudent(id, name, course, className, email, phone, address) {
+    return {id: id, name: name, course: course, email: email, phone: phone, address: address, class: className, grades: {}, absences: 0, attendanceByDate: {}};
 }
 
 function finishRequest(id) {
@@ -72,10 +143,11 @@ function finishRequest(id) {
 
   request.status = 'Concluída';
   d.audit = d.audit || [];
-  d.audit.push('Solicitação concluída: ' + request.type + ' • ' + request.student);
+  const student = d.students.find(s => String(s.id) === String(request.studentId));
+  d.audit.push('Solicitação concluída: ' + request.type +' • ' + (student ? student.name : 'Aluno não encontrado'));
+
   save(d);
 
-  const student = d.students.find(s => s.id === request.studentId || s.name === request.student);
   if (student) {
     addNotice(
         d,
@@ -89,45 +161,213 @@ function finishRequest(id) {
   alert('Solicitação concluída com sucesso.');
 }
 
-// Delegação de eventos para formulários injetados dinamicamente no DOM
+// Delegação de eventos dos formulários do coordenador.
 document.addEventListener('submit', e => {
-  
-  // Cadastro de novo aluno (Perfil Coordenador)
-  if (e.target.id === 'studentForm') {
-      e.preventDefault();
-      const d = data();
-      
-      // Captura e normaliza as informações.
-      const id = $('#newId').value.trim();
-      const name = normalizeStudentName($('#newName').value);
-      const course = $('#newCourse').value.trim();
-      const email = $('#newEmail').value.trim();
-      const phone = $('#newPhone').value.trim();
-      const address = $('#newAddress').value.trim();
-      
-      // Executa todas as validações.
-      const errors = validateStudentData(id, name, d.students, course, email, phone);
-      if (errors.length > 0) {
-          alert(errors.join('\n'));
-          return;
-      }
-      // Cria o aluno com estrutura padronizada.
-      const newStudent = createStudent(id, name, course, email, phone, address);
-      
-      // Adiciona o aluno à lista.
-      d.students.push(newStudent);
-      
-      // Registra a operação.
-      d.audit = d.audit || [];
-      d.audit.push('Aluno cadastrado: ' + name + ' • ' + id);
-      
-      // Persiste os dados.
-      save(d);
-      
-      // Atualiza a interface.
-      page();
-      alert('Aluno cadastrado com sucesso.');
-  }
+
+    // ==========================================
+    // CADASTRO DE ALUNOS
+    // ==========================================
+    if (e.target.id === 'studentForm') {
+        e.preventDefault();
+
+        const d = data();
+
+        const id = $('#newId').value.trim();
+        const name = normalizeStudentName($('#newName').value);
+        const course = $('#newCourse').value.trim();
+        const className = $('#newClass').value.trim();
+        const email = $('#newEmail').value.trim();
+        const phone = $('#newPhone').value.trim();
+        const address = $('#newAddress').value.trim();
+
+        const errors = validateStudentData(
+            id, name, d.students, course, email, phone
+        );
+
+        const selectedClass = d.classes.find(c => c.name === className && String(c.courseId) === String(d.courses.find(courseItem => courseItem.name === course)?.id));
+
+        if (!selectedClass) {
+            errors.push('Selecione uma turma válida para o curso escolhido.');
+        }
+
+        if (errors.length > 0) {
+            alert(errors.join('\n'));
+            return;
+        }
+
+        const newStudent = createStudent(id, name, course, className, email, phone, address);
+
+        d.students.push(newStudent);
+
+        d.audit = d.audit || [];
+        d.audit.push('Aluno cadastrado: ' + name + ' • ' + id);
+
+        save(d);
+        page();
+
+        showAlert('Aluno cadastrado com sucesso.', '#02026C');
+        return;
+    }
+
+    // ==========================================
+    // CADASTRO DE CURSOS
+    // ==========================================
+    if (e.target.id === 'courseForm') {
+        e.preventDefault();
+
+        const d = data();
+        const name = normalizeAcademicName(
+            $('#newCourseName').value
+        );
+
+        if (!name) {
+            showAlert('Informe o nome do curso.', '#dc2626');
+            return;
+        }
+
+        if (academicNameExists(d.courses, name)) {
+            showAlert('Este curso já está cadastrado.', '#dc2626');
+            return;
+        }
+
+        const course = {
+            id: generateAcademicId('curso'),
+            name
+        };
+
+        d.courses.push(course);
+
+        registerAcademicAudit(
+            d,
+            'Cadastro de curso',
+            `O curso ${name} foi cadastrado.`
+        );
+
+        save(d);
+        page();
+
+        showAlert('Curso cadastrado com sucesso.', '#02026C');
+        return;
+    }
+
+    // ==========================================
+    // CADASTRO DE DISCIPLINAS
+    // ==========================================
+    if (e.target.id === 'subjectForm') {
+        e.preventDefault();
+
+        const d = data();
+
+        const courseId = $('#subjectCourse').value;
+        const name = normalizeAcademicName(
+            $('#newSubjectName').value
+        );
+
+        const course = d.courses.find(c =>
+            String(c.id) === String(courseId)
+        );
+
+        if (!course) {
+            showAlert('Selecione um curso válido.', '#dc2626');
+            return;
+        }
+
+        if (!name) {
+            showAlert('Informe o nome da disciplina.', '#dc2626');
+            return;
+        }
+
+        const duplicate = d.subjects.some(s =>
+            String(s.courseId) === String(courseId) &&
+            s.name.trim().toLowerCase() === name.toLowerCase()
+        );
+
+        if (duplicate) {
+            showAlert(
+                'Esta disciplina já está cadastrada neste curso.',
+                '#dc2626'
+            );
+            return;
+        }
+
+        d.subjects.push({
+            id: generateAcademicId('disciplina'),
+            name,
+            courseId
+        });
+
+        registerAcademicAudit(
+            d,
+            'Cadastro de disciplina',
+            `A disciplina ${name} foi adicionada ao curso ${course.name}.`
+        );
+
+        save(d);
+        page();
+
+        showAlert('Disciplina cadastrada com sucesso.', '#02026C');
+        return;
+    }
+
+    // ==========================================
+    // CADASTRO DE TURMAS
+    // ==========================================
+    if (e.target.id === 'classForm') {
+        e.preventDefault();
+
+        const d = data();
+
+        const courseId = $('#classCourse').value;
+        const name = normalizeAcademicName(
+            $('#newClassName').value
+        );
+
+        const course = d.courses.find(c =>
+            String(c.id) === String(courseId)
+        );
+
+        if (!course) {
+            showAlert('Selecione um curso válido.', '#dc2626');
+            return;
+        }
+
+        if (!name) {
+            showAlert('Informe o nome da turma.', '#dc2626');
+            return;
+        }
+
+        if (academicNameExists(d.classes, name)) {
+            showAlert('Esta turma já está cadastrada.', '#dc2626');
+            return;
+        }
+
+        d.classes.push({
+            id: generateAcademicId('turma'),
+            name,
+            courseId
+        });
+
+        // Prepara as avaliações da nova turma.
+        d.assessments = d.assessments || {};
+
+        if (!d.assessments[name]) {
+            d.assessments[name] =
+                JSON.parse(JSON.stringify(defaultAssessments));
+        }
+
+        registerAcademicAudit(
+            d,
+            'Cadastro de turma',
+            `A turma ${name} foi criada no curso ${course.name}.`
+        );
+
+        save(d);
+        page();
+
+        showAlert('Turma cadastrada com sucesso.', '#02026C');
+        return;
+    }
+
 });
 
 function submitDocumentRequest(event, studentId) {
@@ -169,6 +409,7 @@ window.openEditStudent = function(id) {
     document.getElementById('editStudentId').value = student.id;
     document.getElementById('editStudentName').value = student.name || '';
     document.getElementById('editStudentCourse').value = student.course || '';
+    updateStudentClassOptions('editStudentCourse', 'editStudentClass', student.class || '');
     document.getElementById('editStudentEmail').value = student.email || '';
     document.getElementById('editStudentPhone').value = student.phone || '';
     document.getElementById('editStudentAddress').value = student.address || '';
@@ -196,11 +437,26 @@ window.saveStudentEdit = function() {
 
     const name = document.getElementById('editStudentName').value.trim();
     const course = document.getElementById('editStudentCourse').value.trim();
+    const className = document.getElementById('editStudentClass').value.trim();
     const email = document.getElementById('editStudentEmail').value.trim();
     const phone = document.getElementById('editStudentPhone').value.trim();
     const address = document.getElementById('editStudentAddress').value.trim();
 
     const errors = validateStudentData(id, name, d.students, course, email, phone, id);
+
+    // Verifica se o curso selecionado está cadastrado.
+    const validCourse = d.courses.some(c => c.name === course);
+
+    if (!validCourse) {
+        errors.push('Selecione um curso cadastrado no sistema.');
+    }
+
+    const selectedCourse = d.courses.find(c => c.name === course);
+    const validClass = d.classes.some(c => c.name === className && String(c.courseId) === String(selectedCourse?.id));
+
+    if (!validClass) {
+        errors.push('Selecione uma turma válida para o curso escolhido.');
+    }
 
     if (errors.length > 0) {
         showAlert(errors.join('\n'), '#dc2626');
@@ -209,13 +465,14 @@ window.saveStudentEdit = function() {
 
     student.name = name;
     student.course = course;
+    student.class = className;
     student.email = email;
     student.phone = phone;
     student.address = address;
 
     d.audit.push({
         action: 'Edição de aluno',
-        detail: `Dados do aluno ${student.name} (${student.id}) foram atualizados.`,
+        detail: `Dados do aluno ${student.name} (${student.id}) foram atualizados. Turma: ${student.class}.`,
         date: new Date().toISOString()
     });
 
@@ -306,4 +563,407 @@ window.confirmDeleteStudent = function() {
     page();
 
     showAlert('Aluno excluído com sucesso.', '#02026C');
+};
+
+
+// ==========================================
+// EDIÇÃO DE CURSOS
+// ==========================================
+
+window.editCourse = function(id) {
+
+    const d = data();
+
+    const course = d.courses.find(c =>
+        String(c.id) === String(id)
+    );
+
+    if (!course) {
+        showAlert('Curso não encontrado.', '#dc2626');
+        return;
+    }
+
+    const newName = prompt('Informe o novo nome do curso:', course.name);
+
+    if (newName === null) return;
+
+    const name = normalizeAcademicName(newName);
+
+    if (!name) {
+        showAlert('O nome do curso não pode ficar vazio.', '#dc2626');
+        return;
+    }
+
+    if (academicNameExists(d.courses, name, id)) {
+        showAlert('Já existe um curso com esse nome.', '#dc2626');
+        return;
+    }
+
+    const oldName = course.name;
+
+    course.name = name;
+
+    // Atualiza o curso dos alunos vinculados.
+    d.students.forEach(student => {
+        if (student.course === oldName) {
+            student.course = name;
+        }
+    });
+
+    registerAcademicAudit(
+        d,
+        'Edição de curso',
+        `O curso ${oldName} foi alterado para ${name}.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Curso atualizado com sucesso.', '#02026C');
+};
+
+
+// ==========================================
+// EXCLUSÃO DE CURSOS
+// ==========================================
+
+window.deleteCourse = function(id) {
+
+    const d = data();
+
+    const course = d.courses.find(c =>
+        String(c.id) === String(id)
+    );
+
+    if (!course) {
+        showAlert('Curso não encontrado.', '#dc2626');
+        return;
+    }
+
+    const hasClasses = d.classes.some(c =>
+        String(c.courseId) === String(id)
+    );
+
+    const hasStudents = d.students.some(s =>
+        s.course === course.name
+    );
+
+    const hasSubjects = d.subjects.some(s =>
+        String(s.courseId) === String(id)
+    );
+
+    if (hasClasses || hasStudents || hasSubjects) {
+        showAlert(
+            'Não é possível excluir este curso enquanto houver disciplinas, turmas ou alunos vinculados.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    if (!confirm(`Deseja realmente excluir o curso ${course.name}?`)) {
+        return;
+    }
+
+    d.courses = d.courses.filter(c =>
+        String(c.id) !== String(id)
+    );
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de curso',
+        `O curso ${course.name} foi excluído.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Curso excluído com sucesso.', '#02026C');
+};
+
+
+// ==========================================
+// EDIÇÃO DE DISCIPLINAS
+// ==========================================
+
+window.editSubject = function(id) {
+
+    const d = data();
+
+    const subject = d.subjects.find(s =>
+        String(s.id) === String(id)
+    );
+
+    if (!subject) {
+        showAlert('Disciplina não encontrada.', '#dc2626');
+        return;
+    }
+
+    const newName = prompt(
+        'Informe o novo nome da disciplina:',
+        subject.name
+    );
+
+    if (newName === null) return;
+
+    const name = normalizeAcademicName(newName);
+
+    if (!name) {
+        showAlert('Informe um nome válido.', '#dc2626');
+        return;
+    }
+
+    const duplicate = d.subjects.some(s =>
+        String(s.id) !== String(id) &&
+        String(s.courseId) === String(subject.courseId) &&
+        s.name.toLowerCase() === name.toLowerCase()
+    );
+
+    if (duplicate) {
+        showAlert(
+            'Já existe uma disciplina com esse nome neste curso.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    // Verifica se a disciplina possui histórico de frequência.
+    const courseClasses = d.classes
+        .filter(c => String(c.courseId) === String(subject.courseId))
+        .map(c => c.name);
+
+    const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(session =>
+        courseClasses.includes(session.class) &&
+        session.subject === subject.name
+    );
+
+    if (hasFrequencyHistory) {
+        showAlert(
+            'Não é possível renomear esta disciplina porque existem registros de frequência associados a ela.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    const oldName = subject.name;
+    subject.name = name;
+
+    registerAcademicAudit(
+        d,
+        'Edição de disciplina',
+        `A disciplina ${oldName} foi alterada para ${name}.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Disciplina atualizada com sucesso.', '#02026C');
+};
+
+
+// ==========================================
+// EXCLUSÃO DE DISCIPLINAS
+// ==========================================
+
+window.deleteSubject = function(id) {
+
+    const d = data();
+
+    const subject = d.subjects.find(s =>
+        String(s.id) === String(id)
+    );
+
+    if (!subject) {
+        showAlert('Disciplina não encontrada.', '#dc2626');
+        return;
+    }
+
+    // Identifica as turmas pertencentes ao curso da disciplina.
+    const courseClasses = d.classes
+        .filter(c => String(c.courseId) === String(subject.courseId))
+        .map(c => c.name);
+
+    // Verifica se existe frequência registrada para essa disciplina
+    // em alguma turma pertencente ao curso.
+    const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(session =>
+        courseClasses.includes(session.class) &&
+        session.subject === subject.name
+    );
+
+    if (hasFrequencyHistory) {
+        showAlert(
+            'Não é possível excluir a disciplina enquanto houver histórico de frequência nas turmas do curso.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    if (!confirm(`Deseja excluir a disciplina ${subject.name}?`)) {
+        return;
+    }
+
+    d.subjects = d.subjects.filter(s =>
+        String(s.id) !== String(id)
+    );
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de disciplina',
+        `A disciplina ${subject.name} foi excluída.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Disciplina excluída com sucesso.', '#02026C');
+};
+
+
+// ==========================================
+// EDIÇÃO DE TURMAS
+// ==========================================
+
+window.editClass = function(id) {
+
+    const d = data();
+
+    const classItem = d.classes.find(c =>
+        String(c.id) === String(id)
+    );
+
+    if (!classItem) {
+        showAlert('Turma não encontrada.', '#dc2626');
+        return;
+    }
+
+    const courseOptions = d.courses.map((course, index) =>
+        `${index + 1} - ${course.name}`
+    ).join('\n');
+
+    const selected = prompt(
+        `Selecione o novo curso da turma:\n\n${courseOptions}\n\nDigite o número correspondente:`,
+        String(
+            d.courses.findIndex(c =>
+                String(c.id) === String(classItem.courseId)
+            ) + 1
+        )
+    );
+
+    if (selected === null) return;
+
+    const index = Number(selected) - 1;
+    const newCourse = d.courses[index];
+
+    if (!newCourse) {
+        showAlert('Selecione um curso válido.', '#dc2626');
+        return;
+    }
+
+    const oldCourse = d.courses.find(c =>
+        String(c.id) === String(classItem.courseId)
+    );
+
+    if (String(newCourse.id) === String(classItem.courseId)) {
+        return;
+    }
+
+    // Impede mudar a turma de curso se isso deixar
+    // alunos com um curso incompatível.
+    const students = d.students.filter(s =>
+        String(s.class) === String(classItem.name)
+    );
+
+    if (students.length > 0) {
+        showAlert(
+            'Esta turma possui alunos vinculados. A transferência de curso precisa ser realizada pelo gerenciamento de alunos.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(session => session.class === classItem.name);
+
+    if (hasFrequencyHistory) {
+        showAlert(
+            'Não é possível transferir esta turma porque ela possui histórico de frequência.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    classItem.courseId = newCourse.id;
+
+    registerAcademicAudit(
+        d,
+        'Edição de turma',
+        `A turma ${classItem.name} foi transferida de ${oldCourse?.name || 'curso anterior'} para ${newCourse.name}.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Turma atualizada com sucesso.', '#02026C');
+};
+
+
+// ==========================================
+// EXCLUSÃO DE TURMAS
+// ==========================================
+
+window.deleteClass = function(id) {
+
+    const d = data();
+
+    const classItem = d.classes.find(c =>
+        String(c.id) === String(id)
+    );
+
+    if (!classItem) {
+        showAlert('Turma não encontrada.', '#dc2626');
+        return;
+    }
+
+    const hasStudents = d.students.some(s =>
+        String(s.class) === String(classItem.name)
+    );
+
+    if (hasStudents) {
+        showAlert(
+            'Não é possível excluir uma turma que possui alunos vinculados.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    const hasFrequency = Object.values(d.frequencySessions || {}).some(session => session.class === classItem.name);
+
+    if (hasFrequency) {
+        showAlert(
+            'Não é possível excluir esta turma porque ela possui histórico de frequência.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    if (!confirm(`Deseja excluir a turma ${classItem.name}?`)) {
+        return;
+    }
+
+    d.classes = d.classes.filter(c =>
+        String(c.id) !== String(id)
+    );
+
+    // Remove as avaliações da turma somente após
+    // verificar que ela não possui alunos nem frequência.
+    delete d.assessments[classItem.name];
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de turma',
+        `A turma ${classItem.name} foi excluída.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Turma excluída com sucesso.', '#02026C');
 };
