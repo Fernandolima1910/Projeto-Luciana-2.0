@@ -5,7 +5,7 @@
 
 function teacherPage(p, d) {
   if (p === 'notas') {
-    const classes = [...new Set(d.students.map(s => s.class).filter(c => c && c !== '—'))];
+    const classes = (d.classes || []).map(c => c.name);
     const selected = classes.includes(gradeSelectedClass) ? gradeSelectedClass : '';
     const students = selected ? d.students.filter(s => s.class === selected) : [];
     const assessments = selected ? assessmentList(selected) : [];
@@ -156,22 +156,48 @@ function teacherPage(p, d) {
     
   }
   if (p === 'frequencia') {
-    const classes = [...new Set(d.students.map(s => s.class).filter(c => c && c !== '—'))];
-    const selected = classes.includes(frequencySelectedClass) ? frequencySelectedClass : '';
-    const students = selected ? d.students.filter(s => s.class === selected) : [];
-    const courses = [...new Set(students.map(s => s.course).filter(Boolean))];
-    const subjects = [...new Set(courses.flatMap(course => classSubjects[course] || []))];
-    const selectedSubject = subjects.includes(frequencySelectedSubject) ? frequencySelectedSubject : '';
-    const date = frequencyDate;
-    if (selected && date) {
-  pendingFrequency[date] = pendingFrequency[date] || {};
+    // Busca as turmas cadastradas pelo coordenador.
+    const classes = (d.classes || []).map(c => c.name);
 
-  students.forEach(s => {
-    if (pendingFrequency[date][s.id] === undefined) {
-      pendingFrequency[date][s.id] = frequencyStatus(s, date) || 'P';
-    }
-  });
-}
+    const selected = classes.includes(frequencySelectedClass)
+        ? frequencySelectedClass
+        : '';
+
+    // Busca os alunos da turma selecionada.
+    const students = selected
+        ? d.students.filter(s => s.class === selected)
+        : [];
+
+    // Localiza o cadastro da turma.
+    const classItem = (d.classes || []).find(c =>
+        c.name === selected
+    );
+
+    // Localiza o curso da turma.
+    const course = classItem
+        ? d.courses.find(c =>
+            String(c.id) === String(classItem.courseId)
+          )
+        : null;
+
+    // Busca somente as disciplinas daquele curso.
+    const subjects = course
+        ? (d.subjects || [])
+            .filter(s => String(s.courseId) === String(course.id))
+            .map(s => s.name)
+        : [];
+
+    // Confere se a disciplina selecionada ainda existe.
+    const selectedSubject = subjects.includes(frequencySelectedSubject)
+        ? frequencySelectedSubject
+        : '';
+
+    const date = frequencyDate;
+
+    // Mantém as variáveis globais sincronizadas com a seleção válida.
+    frequencySelectedClass = selected;
+    frequencySelectedSubject = selectedSubject;
+
     const present = selectedSubject ? students.filter(s => frequencyStatus(s, date) === 'P').length : 0;
     const absent = selectedSubject ? students.filter(s => frequencyStatus(s, date) === 'F').length : 0;
     const risk = students.filter(s => attendance(s) < 75).length;
@@ -268,31 +294,76 @@ function teacherPage(p, d) {
   }
 
   if (p === 'turmas') {
-    return head('Minhas turmas', 'Turmas vinculadas ao professor.') + `
+
+    return head(
+        'Minhas turmas',
+        'Turmas cadastradas e disciplinas vinculadas a cada curso.'
+    ) + `
+
     <div class="grid">
-      <div class="card">
-        <h3>Desenvolvimento Web Mobile</h3>
-        <p class="muted">Análise e Levantamento de Requisitos • Noturno</p>
-        <div class="actions">
-          <a class="btn primary" href="#notas">Lançar notas</a>
-          <a class="btn outline" href="#frequencia">Registrar frequência</a>
+
+      ${(d.classes || []).map(classItem => {
+
+        const course = (d.courses || []).find(c =>
+          String(c.id) === String(classItem.courseId)
+        );
+
+        const subjects = (d.subjects || []).filter(s =>
+          String(s.courseId) === String(classItem.courseId)
+        );
+
+        const students = d.students.filter(s =>
+          s.class === classItem.name
+        );
+
+        return `
+          <div class="card">
+
+            <h3>${classItem.name}</h3>
+
+            <p class="muted">
+              ${course ? course.name : 'Curso não encontrado'}
+            </p>
+
+            <p><b>Alunos:</b> ${students.length}</p>
+
+            <p><b>Disciplinas:</b></p>
+
+            ${subjects.length
+              ? `
+                <ul>
+                  ${subjects.map(s => `<li>${s.name}</li>`).join('')}
+                </ul>
+              `
+              : '<p class="muted">Nenhuma disciplina cadastrada.</p>'
+            }
+
+            <div class="actions">
+              <a class="btn primary" href="#notas">
+                Lançar notas
+              </a>
+
+              <a class="btn outline" href="#frequencia">
+                Registrar frequência
+              </a>
+            </div>
+
+          </div>
+        `;
+
+      }).join('') || `
+        <div class="card empty">
+          Nenhuma turma cadastrada.
         </div>
-      </div>
-      <div class="card">
-        <h3>Marketing e Mídias Sociais</h3>
-        <p class="muted">Estratégia Digital e Métricas • Matutino</p>
-        <div class="actions">
-          <a class="btn primary" href="#notas">Lançar notas</a>
-          <a class="btn outline" href="#frequencia">Registrar frequência</a>
-        </div>
-      </div>
+      `}
+
     </div>`;
-  }
+}
 
   // Tela padrão: #inicio
   return head('Painel do professor', 'Gerencie turmas, notas e frequência.') + `
   <div class="grid">
-    ${kpi('Turmas', '2', 'Turmas demonstrativas')}
+    ${kpi('Turmas', (d.classes || []).length, 'Turmas cadastradas')}
     ${kpi('Alunos', d.students.length, 'Cadastros no protótipo')}
     ${kpi('Média geral', (d.students.reduce((a, s) => a + Number(average(s)), 0) / Math.max(d.students.length, 1)).toFixed(1), 'Entre os alunos listados')}
   </div>
