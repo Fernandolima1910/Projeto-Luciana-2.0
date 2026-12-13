@@ -8,6 +8,7 @@ function studentPage(p, d, u) {
   if (!s) {
     return showAlert("Aluno não encontrado.", "#F59E0B", "#f8a413");
   }
+
   if (p === 'boletim') {
     const assessments = assessmentList(s.class);
     const grades = s.grades || {};
@@ -115,6 +116,7 @@ function studentPage(p, d, u) {
       
     `;
   }
+
   if (p === 'documentos') {
     const requests = (d.requests || []).filter(
       r => String(r.studentId) === String(s.id)
@@ -179,8 +181,9 @@ function studentPage(p, d, u) {
       </div>
     `;
   }
+
   // Tela padrão: #inicio
-  const studentNotices = (d.notices || []).filter(n => String(n.studentId) === String(s.id));  
+  const studentNotices = (d.notices || []).filter(n => String(n.studentId) === String(s.id));
   return head(`Olá, ${s.name}!`, 'Bem-vindo ao seu espaço acadêmico.') + `
   <div class="grid">
     ${kpi('Média geral', average(s), 'Seu desempenho atual')}
