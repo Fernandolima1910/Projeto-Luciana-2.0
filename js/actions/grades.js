@@ -67,7 +67,7 @@ window.openAssessmentForm = function (id = null) {
       .find(a => String(a.id) === String(id));
 
     if (!assessment) {
-      showAlert("Avaliação não encontrada.", "#dc2626");
+      showAlert("Avaliação não encontrada.", "#F59E0B", "#f8a413")
       return;
     }
 
@@ -144,7 +144,7 @@ window.saveAssessmentForm = function () {
 
   if (!classItem || !subject ||
       String(classItem.courseId) !== String(subject.courseId)) {
-    showAlert("A disciplina selecionada não pertence ao curso desta turma.", "#dc2626");
+    showAlert("A disciplina selecionada não pertence ao curso desta turma.", "#F59E0B", "#f8a413")
     return;
   }
 
@@ -159,7 +159,7 @@ window.saveAssessmentForm = function () {
   ) {
     showAlert(
       'Você não possui atribuição para cadastrar avaliações nesta disciplina.',
-      '#dc2626'
+      "#F59E0B", "#f8a413"
     );
     return;
   }
@@ -172,7 +172,7 @@ window.saveAssessmentForm = function () {
       .find(a => String(a.id) === String(id));
 
     if (!assessment) {
-      showAlert("Avaliação não encontrada.", "#dc2626");
+      showAlert("Avaliação não encontrada.", "#F59E0B", "#f8a413")
       return;
     }
 
@@ -235,7 +235,7 @@ window.openDeleteAssessment = function (id) {
     .find(a => String(a.id) === String(id));
 
   if (!assessment) {
-    showAlert("Avaliação não encontrada.", "#dc2626");
+    showAlert("Avaliação não encontrada.", "#F59E0B", "#f8a413")
     return;
   }
 

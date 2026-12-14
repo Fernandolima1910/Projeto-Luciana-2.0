@@ -640,7 +640,25 @@ function teacherPage(p, d) {
 
     </div>`;
   }
+  if (p === 'comunicado') {
+    markAnnouncementsAsRead(
+  JSON.parse(sessionStorage.getItem('eduUser') || 'null'),
+  'professores'
+  );
+  return `
+  <div class="card">
 
+    <h2 class="section-title">Comunicados</h2>
+
+    <p class="section-subtitle">
+      Avisos publicados pela coordenação para professores.
+    </p>
+
+    ${renderAnnouncementsView(d, 'professores')}
+
+  </div>
+`;
+ }
   // Tela padrão: #inicio
   return head('Painel do professor', 'Gerencie turmas, notas e frequência.') + `
   <div class="grid">
@@ -653,4 +671,5 @@ function teacherPage(p, d) {
     <a class="btn outline" href="#notas">Lançar notas</a>
     <a class="btn outline" href="#frequencia">Frequência</a>
   </div>`;
+
 }

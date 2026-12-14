@@ -928,6 +928,91 @@ function coordPage(p, d) {
         </p>
       </div>`;
   }
+  
+
+if (p === 'comunicados') return `
+  <div class="card">
+
+    <h2 class="section-title">Comunicados</h2>
+    <p class="section-subtitle">
+      Publique avisos para alunos e professores.
+    </p>
+
+    <div class="form-group">
+      <label>Título do comunicado</label>
+      <input
+        type="text"
+        id="announcementTitle"
+        placeholder="Digite o título"
+      >
+    </div>
+
+    <div class="form-group">
+      <label>Destinatários</label>
+      <select id="announcementAudience">
+        <option value="todos">Todos</option>
+        <option value="alunos">Alunos</option>
+        <option value="professores">Professores</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Mensagem</label>
+      <textarea
+        id="announcementMessage"
+        placeholder="Escreva seu comunicado..."
+        rows="4"
+      ></textarea>
+    </div>
+
+    <button class="btn btn-primary" onclick="publishAnnouncement()">
+      Publicar comunicado
+    </button>
+
+  </div>
+
+  <div class="card announcement-list-card">
+    <div id="announcementList">
+      ${renderAnnouncements(d)}
+    </div>
+  </div>
+
+  <!-- MODAL DE EXCLUSÃO -->
+  <div id="deleteAnnouncementModal" class="announcement-modal">
+    <div class="announcement-modal-card">
+
+      <div class="announcement-modal-icon">🗑</div>
+
+      <h3>Excluir comunicado?</h3>
+
+      <p>
+        Tem certeza de que deseja excluir este comunicado?
+        Essa ação não poderá ser desfeita.
+      </p>
+
+      <div class="announcement-modal-actions">
+
+        <button
+          type="button"
+          class="announcement-cancel"
+          onclick="closeDeleteAnnouncement()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="announcement-confirm"
+          onclick="confirmDeleteAnnouncement()"
+        >
+          Excluir comunicado
+        </button>
+
+      </div>
+    </div>
+  </div>
+`;
+
 
 
   // Tela padrão: #inicio
@@ -940,6 +1025,7 @@ function coordPage(p, d) {
   <div class="actions">
     <a class="btn primary" href="#alunos">Gerenciar alunos</a>
     <a class="btn outline" href="#professores">Gerenciar professores</a>
+    <a class="btn outline" href="#comunicados">Criar Comunicado</a>
     <a class="btn outline" href="#cursos">Cursos e turmas</a>
     <a class="btn outline" href="#indicadores">Ver indicadores</a>
     <a class="btn outline" href="#solicitacoes">Ver solicitações</a>

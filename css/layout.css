@@ -354,6 +354,464 @@
   padding: 12px;
   font: inherit;
 }
+
+
+/* =========================================
+   COMUNICADOS - FORMULÁRIO
+========================================= */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color, #333);
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: 9px;
+  outline: none;
+  background: var(--input-bg, #fff);
+  color: var(--text-color, #333);
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--primary-color, #4f46e5);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+/* =========================================
+   LISTA DE COMUNICADOS
+========================================= */
+
+.announcement-list-card {
+  margin-top: 24px;
+}
+
+.announcement-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.announcement-list-header .section-title {
+  margin: 0;
+}
+
+.announcement-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 20px;
+  background: rgba(79, 70, 229, 0.12);
+  color: var(--primary-color, #4f46e5);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* =========================================
+   ITEM DO COMUNICADO
+========================================= */
+
+.announcement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.announcement-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 18px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--card-bg, #fff);
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.announcement-item:hover {
+  border-color: var(--primary-color, #4f46e5);
+  transform: translateY(-2px);
+}
+
+.announcement-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: rgba(79, 70, 229, 0.10);
+  font-size: 20px;
+}
+
+.announcement-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.announcement-item-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.announcement-item-heading h4 {
+  margin: 0;
+  color: var(--text-color, #222);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.announcement-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: rgba(79, 70, 229, 0.10);
+  color: var(--primary-color, #4f46e5);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.announcement-item-content > p {
+  margin: 0;
+  color: var(--text-secondary, #666);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.announcement-item-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--text-secondary, #888);
+  font-size: 12px;
+}
+
+/* =========================================
+   BOTÃO DE EXCLUSÃO
+========================================= */
+
+.announcement-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 9px;
+  background: rgba(239, 68, 68, 0.10);
+  color: #ef4444;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.announcement-delete:hover {
+  background: #ef4444;
+  color: #fff;
+  transform: scale(1.06);
+}
+
+/* =========================================
+   ESTADO VAZIO
+========================================= */
+
+.announcement-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 45px 20px;
+  text-align: center;
+}
+
+.announcement-empty > span {
+  margin-bottom: 12px;
+  font-size: 38px;
+}
+
+.announcement-empty h4 {
+  margin: 0 0 8px;
+  color: var(--text-color, #333);
+  font-size: 16px;
+}
+
+.announcement-empty p {
+  max-width: 350px;
+  margin: 0;
+  color: var(--text-secondary, #888);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   MODAL DE EXCLUSÃO
+========================================= */
+
+.announcement-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.announcement-modal.active {
+  display: flex;
+  animation: announcementFade 0.2s ease;
+}
+
+.announcement-modal-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 17px;
+  background: var(--card-bg, #fff);
+  color: var(--text-color, #222);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  animation: announcementUp 0.25s ease;
+}
+
+.announcement-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.12);
+  font-size: 25px;
+}
+
+.announcement-modal-card h3 {
+  margin: 0 0 10px;
+  color: var(--text-color, #222);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.announcement-modal-card > p {
+  margin: 0;
+  color: var(--text-secondary, #777);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.announcement-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.announcement-cancel,
+.announcement-confirm {
+  min-height: 42px;
+  padding: 0 17px;
+  border: none;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.announcement-cancel {
+  background: var(--input-bg, #f1f1f1);
+  color: var(--text-color, #444);
+}
+
+.announcement-cancel:hover {
+  background: #e2e2e2;
+}
+
+.announcement-confirm {
+  background: #ef4444;
+  color: #fff;
+}
+
+.announcement-confirm:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
+/* =========================================
+   EXPANSÃO DOS COMUNICADOS
+========================================= */
+
+.announcement-view-item {
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.announcement-message {
+  position: relative;
+  max-height: 48px;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+
+.announcement-message p {
+  margin: 0;
+  color: var(--text-secondary, #666);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.announcement-view-item:not(.expanded) .announcement-message {
+  max-height: 48px;
+}
+
+.announcement-view-item.expanded .announcement-message {
+  max-height: 1000px;
+}
+
+.announcement-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 5px 0;
+  border: none;
+  background: transparent;
+  color: var(--primary-color, #4f46e5);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.announcement-expand:hover {
+  text-decoration: underline;
+}
+
+.announcement-expand span {
+  font-size: 17px;
+  transition: transform 0.25s ease;
+}
+
+.announcement-view-item.expanded .announcement-expand span {
+  transform: rotate(180deg);
+}
+
+
+
+/* =========================================
+   ANIMAÇÕES
+========================================= */
+
+@keyframes announcementFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes announcementUp {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   RESPONSIVIDADE
+========================================= */
+
+@media (max-width: 600px) {
+  .announcement-item {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .announcement-item-icon {
+    width: 35px;
+    height: 35px;
+    font-size: 17px;
+  }
+
+  .announcement-item-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .announcement-delete {
+    width: 32px;
+    height: 32px;
+  }
+
+  .announcement-modal-card {
+    padding: 23px 18px;
+  }
+
+  .announcement-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .announcement-cancel,
+  .announcement-confirm {
+    width: 100%;
+  }
+}
+
+
 /* Responsividade do portal */
 @media (max-width: 850px) {
   .sidebar {

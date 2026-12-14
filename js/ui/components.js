@@ -23,6 +23,7 @@ function pageTitle(p) {
   })[p] || 'EduManager';
 }
 
+
 function navFor(r, a) {
   const user = JSON.parse(sessionStorage.getItem('eduUser') || 'null');
   const aluno_id = user?.id;
@@ -31,22 +32,30 @@ function navFor(r, a) {
     ? noticesNoRead(aluno_id)
     : 0;
 
+  const announcementUnread = 
+    r === 'aluno' || r === 'professor'
+      ? announcementsNoRead(user, r === 'aluno' ? 'alunos' : 'professores')
+      : 0;
+
   const items = r === 'aluno'
     ? [
         ['inicio', 'Visão geral'],
         ['boletim', 'Meu boletim'],
+        ['comunicado', `Comunicados ${announcementUnread > 0 ? `<span class="notification-count">${announcementUnread}</span>` : ''}`],
         ['notificacoes', `Notificações ${unread > 0 ? `<span class="notification-count">${unread}</span>` : ''}`],
         ['documentos', 'Solicitações']
       ]
     : r === 'professor'
     ? [
         ['inicio', 'Visão geral'],
+        ['comunicado', `Comunicados ${announcementUnread > 0 ? `<span class="notification-count">${announcementUnread}</span>` : ''}`],
         ['turmas', 'Minhas turmas'],
         ['notas', 'Lançamento de notas'],
         ['frequencia', 'Frequência']
       ]
     : [
         ['inicio', 'Visão geral'],
+        ['comunicados', 'Criar Comunicado'],
         ['alunos', 'Cadastro de alunos'],
         ['indicadores', 'Indicadores acadêmicos'],
         ['cursos', 'Cadastro de Turmas/Cursos'],
@@ -58,6 +67,7 @@ function navFor(r, a) {
     `<a class="${a === p ? 'active' : ''}" href="portal.html#${p}">${t}</a>`
   ).join('');
 }
+
 
 function shell(user, active, content) {
   document.body.innerHTML = `
@@ -133,4 +143,39 @@ function showAlert(mensagem, color, collorBord = "rgba(13, 158, 0, 0.801)") {
         }, 300);
 
     }, 5000);
+}
+
+function announcementsNoRead(user, role) {
+  if (!user || !user.id) return 0;
+
+  const d = data();
+
+  const readIds = d.announcementReads?.[user.id] || [];
+
+  return (d.announcements || []).filter(a =>
+    (a.audience === 'todos' || a.audience === role) &&
+    !readIds.includes(String(a.id))
+  ).length;
+}
+
+function markAnnouncementsAsRead(user, role) {
+  if (!user || !user.id) return;
+
+  const d = data();
+
+  if (!d.announcementReads) {
+    d.announcementReads = {};
+  }
+
+  const readIds = d.announcementReads[user.id] || [];
+
+  const visibleIds = (d.announcements || [])
+    .filter(a => a.audience === 'todos' || a.audience === role)
+    .map(a => String(a.id));
+
+  d.announcementReads[user.id] = [
+    ...new Set([...readIds, ...visibleIds])
+  ];
+
+  save(d);
 }
