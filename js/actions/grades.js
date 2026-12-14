@@ -3,8 +3,50 @@
  * CRUD de avaliações por turma e lançamento/validação de notas.
  */
 
+
+/**
+ * Verifica se o professor logado possui atribuição para a turma e disciplina informadas.
+ */
+function teacherHasAssignment(className, subjectId) {
+    const session = JSON.parse(
+      sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (!session || session.role !== 'professor') {
+        return false;
+    }
+
+    const d = data();
+
+    const classItem = (d.classes || []).find(c =>
+        String(c.name) === String(className)
+    );
+
+    if (!classItem) return false;
+
+    return (d.teacherAssignments || []).some(a =>
+        String(a.teacherId) === String(session.id) &&
+        String(a.classId) === String(classItem.id) &&
+        String(a.subjectId) === String(subjectId)
+    );
+}
+
+// Seleciona o curso e reinicia os filtros dependentes.
+function selectGradeCourse(value) {
+  gradeSelectedCourse = value;
+  gradeSelectedClass = '';
+  gradeSelectedSubject = '';
+  page();
+}
+
 function selectGradeClass(value) {
   gradeSelectedClass = value;
+  gradeSelectedSubject = '';
+  page();
+}
+
+function selectGradeSubject(value) {
+  gradeSelectedSubject = value;
   page();
 }
 
@@ -15,6 +57,7 @@ window.openAssessmentForm = function (id = null) {
   const nameInput = document.getElementById('assessmentName');
   const weightInput = document.getElementById('assessmentWeight');
   const idInput = document.getElementById('assessmentId');
+  const subjectInput = document.getElementById('assessmentSubject');
 
   if (!form) return;
 
@@ -32,11 +75,19 @@ window.openAssessmentForm = function (id = null) {
     nameInput.value = assessment.name;
     weightInput.value = assessment.weight;
     idInput.value = assessment.id;
+
+    if (subjectInput) {
+      subjectInput.value = assessment.subjectId || '';
+    }
   } else {
     title.textContent = "Nova avaliação";
     nameInput.value = "";
     weightInput.value = "";
     idInput.value = "";
+
+    if (subjectInput) {
+      subjectInput.value = gradeSelectedSubject || '';
+    }
   }
 
   form.style.display = "flex";
@@ -49,11 +100,26 @@ window.closeAssessmentForm = function () {
   if (form) form.style.display = "none";
 };
 
-// Salva uma avaliação nova ou editada
+// Salva uma avaliação nova ou editada.
 window.saveAssessmentForm = function () {
   const name = document.getElementById('assessmentName').value.trim();
   const weightText = document.getElementById('assessmentWeight').value;
   const id = document.getElementById('assessmentId').value;
+
+  const subjectInput = document.getElementById('assessmentSubject');
+  const subjectId = subjectInput
+    ? subjectInput.value
+    : (gradeSelectedSubject || '');
+
+  if (!gradeSelectedClass) {
+    showAlert("Selecione uma turma.", "#F59E0B", "#f8a413");
+    return;
+  }
+
+  if (!subjectId) {
+    showAlert("Selecione uma disciplina para a avaliação.", "#F59E0B", "#f8a413");
+    return;
+  }
 
   if (!name) {
     showAlert("A avaliação precisa de um nome.", "#F59E0B", "#f8a413");
@@ -70,6 +136,34 @@ window.saveAssessmentForm = function () {
   const d = data();
   const className = gradeSelectedClass;
 
+  // Confere se a disciplina pertence ao curso da turma.
+  const classItem = (d.classes || []).find(c => c.name === className);
+  const subject = (d.subjects || []).find(s =>
+    String(s.id) === String(subjectId)
+  );
+
+  if (!classItem || !subject ||
+      String(classItem.courseId) !== String(subject.courseId)) {
+    showAlert("A disciplina selecionada não pertence ao curso desta turma.", "#dc2626");
+    return;
+  }
+
+  // Verifica se o professor possui atribuição para cadastrar avaliações.
+  const session = JSON.parse(
+    sessionStorage.getItem('eduUser') || 'null'
+  );
+
+  if (
+    session?.role === 'professor' &&
+    !teacherHasAssignment(className, subjectId)
+  ) {
+    showAlert(
+      'Você não possui atribuição para cadastrar avaliações nesta disciplina.',
+      '#dc2626'
+    );
+    return;
+  }
+
   d.assessments = d.assessments || {};
   d.assessments[className] = d.assessments[className] || [];
 
@@ -84,9 +178,14 @@ window.saveAssessmentForm = function () {
 
     assessment.name = name;
     assessment.weight = weight;
+    assessment.subjectId = subjectId;
 
     d.audit = d.audit || [];
-    d.audit.push('Avaliação editada: ' + name + ' • Turma ' + className);
+    d.audit.push(
+      'Avaliação editada: ' + name +
+      ' • Turma ' + className +
+      ' • Disciplina ' + subject.name
+    );
 
   } else {
     const newId = 'av_' + Date.now().toString();
@@ -94,17 +193,28 @@ window.saveAssessmentForm = function () {
     d.assessments[className].push({
       id: newId,
       name: name,
-      weight: weight
+      weight: weight,
+      subjectId: subjectId
     });
 
     d.audit = d.audit || [];
-    d.audit.push('Nova avaliação cadastrada: ' + name + ' • Turma ' + className + ' • Peso ' + weight);
+    d.audit.push(
+      'Nova avaliação cadastrada: ' + name +
+      ' • Turma ' + className +
+      ' • Disciplina ' + subject.name +
+      ' • Peso ' + weight
+    );
   }
 
   save(d);
   page();
-  showAlert(id ? "Avaliação atualizada!" : "Avaliação cadastrada!", "#16a34a");
+
+  showAlert(
+    id ? "Avaliação atualizada!" : "Avaliação cadastrada!",
+    "#16a34a"
+  );
 };
+
 window.cancelAssessmentEdit = function () {
   document.getElementById('assessmentName').value = '';
   document.getElementById('assessmentWeight').value = '';
@@ -167,6 +277,23 @@ window.deleteAssessment = function (id) {
     alert('Avaliação não encontrada.');
     return;
   }
+  
+  // Verifica a autorização do professor antes de excluir.
+  const session = JSON.parse(
+    sessionStorage.getItem('eduUser') || 'null'
+  );
+
+  if (
+    session?.role === 'professor' &&
+    !teacherHasAssignment(className, assessment.subjectId)
+  ) {
+    showAlert(
+      'Você não possui atribuição para excluir avaliações desta disciplina.',
+      '#dc2626'
+    );
+    return;
+  }
+
   d.assessments[className] = d.assessments[className].filter(a => String(a.id) !== String(id));
   d.students.forEach(s => {
     if (s.class === className && s.grades) {
@@ -181,6 +308,48 @@ function saveGrades() {
   const d = data();
   const inputs = Array.from(document.querySelectorAll('#sessao_notas .grade'));
   if (!inputs.length) return;
+  // 0. Verifica se o professor possui atribuição para a turma e disciplina
+  const session = JSON.parse(
+    sessionStorage.getItem('eduUser') || 'null'
+  );
+  if (session?.role === 'professor') {
+    if (!teacherHasAssignment(gradeSelectedClass, gradeSelectedSubject)) {
+      showAlert(
+        'Você não possui atribuição para lançar notas nesta disciplina.',
+        '#dc2626'
+      );
+      return;
+    }
+
+    // Confere se todas as avaliações e alunos pertencem à seleção autorizada.
+    const assessments = d.assessments?.[gradeSelectedClass] || [];
+    const studentsById = new Map(
+      d.students.map(s => [String(s.id), s])
+    );
+
+    const validInputs = inputs.every(input => {
+      const student = studentsById.get(String(input.dataset.id));
+
+      const assessment = assessments.find(a =>
+        String(a.id) === String(input.dataset.assessment)
+      );
+
+      return (
+        student &&
+        String(student.class) === String(gradeSelectedClass) &&
+        assessment &&
+        String(assessment.subjectId) === String(gradeSelectedSubject)
+      );
+    });
+
+    if (!validInputs) {
+      showAlert(
+        'Existem alunos ou avaliações fora da turma ou disciplina selecionada.',
+        '#dc2626'
+      );
+      return;
+    }
+  }
   // 1. Valida todos os campos antes de alterar qualquer nota
   for (const input of inputs) {
     const value = input.value.trim();

@@ -3,13 +3,6 @@
  */
 
 const users = {
-  professor: {
-    user: 'professor',
-    pass: '1234',
-    name: 'Prof. Luciana Alves',
-    role: 'professor'
-  },
-
   coordenador: {
     user: 'coordenador',
     pass: '1234',
@@ -26,12 +19,29 @@ function login() {
   const d = data();
   let found = null;
 
-  // Login de professor e coordenador
-  if (role === 'professor' || role === 'coordenador') {
-    const fixedUser = users[role];
+  // Login do coordenador
+  if (role === 'coordenador') {
+    const fixedUser = users.coordenador;
 
     if (u === fixedUser.user && p === fixedUser.pass) {
       found = fixedUser;
+    }
+  }
+
+  // Login dos professores cadastrados
+  if (role === 'professor') {
+    const teacher = (d.teachers || []).find(t =>
+      String(t.username) === String(u) &&
+      String(t.password) === String(p)
+    );
+
+    if (teacher) {
+      found = {
+        id: teacher.id,
+        user: teacher.username,
+        name: teacher.name,
+        role: 'professor'
+      };
     }
   }
 

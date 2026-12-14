@@ -14,9 +14,17 @@ function page() {
   const d = data();
   let html = '';
 
-  if (user.role === 'aluno') html = studentPage(p, d, user);
-  else if (user.role === 'professor') html = teacherPage(p, d);
-  else html = coordPage(p, d);
+  if (user.role === 'aluno') {
+      html = studentPage(p, d, user);
+  } else if (user.role === 'professor') {
+      html = teacherPage(p, d);
+  } else if (user.role === 'coordenador') {
+      html = coordPage(p, d);
+  } else {
+      sessionStorage.removeItem('eduUser');
+      location.href = 'index.html';
+      return;
+  }
 
   shell(user, p, html);
 }

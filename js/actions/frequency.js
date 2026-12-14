@@ -55,6 +55,7 @@ function markAllPresent() {
 
 
 function saveFrequency() {
+    
   if (!frequencySelectedClass || !frequencySelectedSubject) {
         
         return showAlert("Selecione uma turma e disciplina!", "#F59E0B", "#f8a413");
@@ -65,11 +66,40 @@ function saveFrequency() {
 
   const d = data();
   const key = frequencyKey();
+
+    // Verifica se o professor possui atribuição para esta turma e disciplina.
+  const session = JSON.parse(
+    sessionStorage.getItem('eduUser') || 'null'
+  );
+
+  if (session?.role === 'professor') {
+    const classItem = (d.classes || []).find(c =>
+      String(c.name) === String(frequencySelectedClass)
+    );
+
+    const subject = (d.subjects || []).find(s =>
+      String(s.name) === String(frequencySelectedSubject) &&
+      classItem &&
+      String(s.courseId) === String(classItem.courseId)
+    );
+
+    if (
+      !classItem ||
+      !subject ||
+      !teacherHasAssignment(frequencySelectedClass, subject.id)
+    ) {
+      showAlert(
+        'Você não possui atribuição para registrar frequência nesta disciplina.',
+        '#dc2626'
+      );
+      return;
+    }
+  }
+
   d.frequencySessions = d.frequencySessions || {};
   const alreadyRegistered = !!d.frequencySessions[key];
   const firstRegistration = !alreadyRegistered;
   const pending = pendingFrequency[key] || {};
-  let changedCount = 0;
   const students = d.students.filter(
     x => x.class === frequencySelectedClass
   );
@@ -77,35 +107,45 @@ function saveFrequency() {
   d.notices = d.notices || [];
 
   students.forEach(s => {
-    if (!firstRegistration && pending[s.id] === undefined) {
-            return;
-        }
-    s.attendanceByDate = s.attendanceByDate || {};
-    const status = pendingFrequency[key]?.[s.id] ?? 'P';
-    const old = s.attendanceByDate[key] || 'P';
-    // Atualiza as faltas somente se houver mudança
-    if (old !== status) {
-      if (old === 'F') {
-        s.absences = Math.max(0, s.absences - 1);
+      // Em atualizações, ignora alunos que não tiveram sua situação alterada.
+      if (!firstRegistration && pending[s.id] === undefined) return;
+
+      s.attendanceByDate = s.attendanceByDate || {};
+
+      const status = pending[s.id] ?? 'P';
+      const old = s.attendanceByDate[key] || 'P';
+
+      const statusChanged = old !== status;
+
+      // Atualiza a quantidade de faltas somente se houver alteração.
+      if (statusChanged) {
+          if (old === 'F') {
+              s.absences = Math.max(0, s.absences - 1);
+          }
+
+          if (status === 'F') {
+              s.absences += 1;
+          }
+
+          s.attendanceByDate[key] = status;
       }
-      if (status === 'F') {
-        s.absences += 1;
+
+      // Notifica no primeiro lançamento ou quando a situação mudar.
+      if (firstRegistration || statusChanged) {
+          d.notices.unshift({
+              id: Date.now().toString() + Math.random().toString(36).slice(2),
+              studentId: String(s.id),
+              title: 'Frequência atualizada',
+              detail: 'Sua frequência do dia ' +
+                  frequencyDate.split('-').reverse().join('/') +
+                  ' foi registrada como: ' +
+                  (status === 'P' ? 'Presente.' : 'Falta.') +
+                  `<br>Disciplina: ${frequencySelectedSubject}`,
+              read: false
+          });
       }
-      s.attendanceByDate[key] = status;
-      changedCount++;
-    }
-    // Cria uma notificação para o aluno
-    d.notices.unshift({
-      id: Date.now().toString() + Math.random().toString(36).slice(2),
-      studentId: String(s.id),
-      title: 'Frequência atualizada',
-      detail: 'Sua frequência do dia ' +
-        frequencyDate.split('-').reverse().join('/') +
-        ' foi registrada como: ' +
-        (status === 'P' ? 'Presente.' : 'Falta.') + `<br>Disciplina: ${frequencySelectedSubject}`,
-      read: false
-    });
   });
+
   const now = new Date().toISOString();
     d.frequencySessions[key] = {
         class: frequencySelectedClass,
