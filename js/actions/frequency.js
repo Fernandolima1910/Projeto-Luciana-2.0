@@ -55,6 +55,7 @@ function markAllPresent() {
 
 
 function saveFrequency() {
+    
   if (!frequencySelectedClass || !frequencySelectedSubject) {
         
         return showAlert("Selecione uma turma e disciplina!", "#F59E0B", "#f8a413");
@@ -65,6 +66,36 @@ function saveFrequency() {
 
   const d = data();
   const key = frequencyKey();
+
+    // Verifica se o professor possui atribuição para esta turma e disciplina.
+  const session = JSON.parse(
+    sessionStorage.getItem('eduUser') || 'null'
+  );
+
+  if (session?.role === 'professor') {
+    const classItem = (d.classes || []).find(c =>
+      String(c.name) === String(frequencySelectedClass)
+    );
+
+    const subject = (d.subjects || []).find(s =>
+      String(s.name) === String(frequencySelectedSubject) &&
+      classItem &&
+      String(s.courseId) === String(classItem.courseId)
+    );
+
+    if (
+      !classItem ||
+      !subject ||
+      !teacherHasAssignment(frequencySelectedClass, subject.id)
+    ) {
+      showAlert(
+        'Você não possui atribuição para registrar frequência nesta disciplina.',
+        '#dc2626'
+      );
+      return;
+    }
+  }
+
   d.frequencySessions = d.frequencySessions || {};
   const alreadyRegistered = !!d.frequencySessions[key];
   const firstRegistration = !alreadyRegistered;

@@ -3,6 +3,90 @@
  * Rotas disponíveis: #inicio, #boletim, #notificacoes, #documentos
  */
 
+
+// Retorna as avaliações de uma disciplina específica.
+function getStudentSubjectAssessments(d, student, subjectId) {
+    return (d.assessments?.[student.class] || []).filter(a =>
+        String(a.subjectId) === String(subjectId)
+    );
+}
+
+// Calcula a média ponderada de uma disciplina.
+function getStudentSubjectAverage(d, student, subjectId) {
+    const assessments = getStudentSubjectAssessments(
+        d,
+        student,
+        subjectId
+    );
+
+    let totalPoints = 0;
+    let totalWeight = 0;
+
+    assessments.forEach(a => {
+        const grade = student.grades?.[a.id];
+
+        if (grade === undefined || grade === null || grade === '') {
+            return;
+        }
+
+        const weight = Number(a.weight);
+
+        totalPoints += Number(grade) * weight;
+        totalWeight += weight;
+    });
+
+    return totalWeight > 0
+        ? (totalPoints / totalWeight).toFixed(1)
+        : '—';
+}
+
+// Calcula a frequência de uma disciplina específica.
+function getStudentSubjectAttendance(d, student, subjectName) {
+    const sessions = Object.entries(d.frequencySessions || {})
+        .filter(([key, session]) =>
+            session.class === student.class &&
+            session.subject === subjectName &&
+            student.attendanceByDate?.[key] !== undefined
+        );
+
+    if (!sessions.length) {
+        return {
+            present: 0,
+            absent: 0,
+            total: 0,
+            percentage: null
+        };
+    }
+
+    const present = sessions.filter(([key]) =>
+        student.attendanceByDate[key] === 'P'
+    ).length;
+
+    const absent = sessions.filter(([key]) =>
+        student.attendanceByDate[key] === 'F'
+    ).length;
+
+    const total = present + absent;
+
+    return {
+        present,
+        absent,
+        total,
+        percentage: total > 0
+            ? Number((present / total * 100).toFixed(1))
+            : null
+    };
+}
+
+// Guarda a disciplina selecionada no boletim do aluno.
+let studentSelectedSubjectId = '';
+
+// Seleciona uma disciplina ou retorna à visão geral.
+function selectStudentSubject(subjectId) {
+    studentSelectedSubjectId = subjectId;
+    page();
+}
+
 function studentPage(p, d, u) {
   const s = d.students.find(x => String(x.id) === String(u.id));
   if (!s) {
@@ -10,40 +94,156 @@ function studentPage(p, d, u) {
   }
 
   if (p === 'boletim') {
-    const assessments = assessmentList(s.class);
-    const grades = s.grades || {};
-    return head('Meu boletim', 'Acompanhe suas notas e frequência acadêmica.') + `
-    <div class="grid">
-      ${kpi('Média geral', average(s), 'Média ponderada das avaliações')}
-      ${kpi('Frequência', attendance(s) + '%', 'Referência mínima: 75%')}
-      ${kpi('Faltas registradas', s.absences, 'Total acumulado')}
-    </div>
-    <div class="card">
-      <h3 class="section-title">Desempenho • ${s.course}</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Disciplina</th>
-              ${assessments.map(a => `<th>${a.name}<br><small>Peso: ${a.weight}</small></th>`).join('')}
-              <th>Média</th>
-              <th>Situação</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>${s.course}</td>
-              ${assessments.map(a => `
-                <td>${grades[a.id] !== undefined ? Number(grades[a.id]).toFixed(1) : '—'}</td>
-              `).join('')}
-              <td><b>${average(s)}</b></td>
-              <td><span class="badge good">Em acompanhamento</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="hint">As informações exibidas são dados demonstrativos do protótipo.</p>
-    </div>`;
+      const classItem = (d.classes || []).find(c =>
+          c.name === s.class
+      );
+
+      const subjects = (d.subjects || []).filter(subject =>
+          String(subject.courseId) === String(classItem?.courseId)
+      );
+
+      const selectedSubject = subjects.find(subject =>
+          String(subject.id) === String(studentSelectedSubjectId || '')
+      );
+
+      const subjectRows = subjects.map(subject => {
+          const subjectAttendance = getStudentSubjectAttendance(
+              d,
+              s,
+              subject.name
+          );
+
+          return `
+              <tr>
+                  <td>${subject.name}</td>
+                  <td>${getStudentSubjectAverage(d, s, subject.id)}</td>
+                  <td>${subjectAttendance.percentage !== null
+                      ? `${subjectAttendance.percentage}%`
+                      : '—'}</td>
+                  <td>${subjectAttendance.absent}</td>
+                  <td>
+                      <button class="btn"
+                          onclick="selectStudentSubject('${subject.id}')">
+                          Ver detalhes
+                      </button>
+                  </td>
+              </tr>
+          `;
+      }).join('');
+
+      if (selectedSubject) {
+          const assessments = getStudentSubjectAssessments(
+              d,
+              s,
+              selectedSubject.id
+          );
+
+          const subjectAttendance = getStudentSubjectAttendance(
+              d,
+              s,
+              selectedSubject.name
+          );
+
+          const assessmentRows = assessments.map(a => `
+              <tr>
+                  <td>${a.name}</td>
+                  <td>${a.weight}</td>
+                  <td>${s.grades?.[a.id] ?? '—'}</td>
+              </tr>
+          `).join('');
+
+          return head(
+              'Meu boletim',
+              `Detalhamento de ${selectedSubject.name}.`
+          ) + `
+              <button class="btn"
+                  onclick="selectStudentSubject('')">
+                  Voltar às disciplinas
+              </button>
+
+              <div class="grid">
+                  ${kpi(
+                      'Média da disciplina',
+                      getStudentSubjectAverage(d, s, selectedSubject.id),
+                      'Média ponderada'
+                  )}
+                  ${kpi(
+                      'Presenças',
+                      subjectAttendance.present,
+                      'Aulas registradas'
+                  )}
+                  ${kpi(
+                      'Faltas',
+                      subjectAttendance.absent,
+                      'Aulas registradas'
+                  )}
+                  ${kpi(
+                      'Frequência',
+                      subjectAttendance.percentage !== null
+                          ? `${subjectAttendance.percentage}%`
+                          : '—',
+                      'Por disciplina'
+                  )}
+              </div>
+
+              <div class="card">
+                  <h3>Avaliações e notas</h3>
+                  <table>
+                      <thead>
+                          <tr>
+                              <th>Avaliação</th>
+                              <th>Peso</th>
+                              <th>Nota</th>
+                          </tr>
+                      </thead>
+                      <tbody>
+                          ${assessmentRows || `
+                              <tr>
+                                  <td colspan="3">
+                                      Nenhuma avaliação cadastrada.
+                                  </td>
+                              </tr>
+                          `}
+                      </tbody>
+                  </table>
+              </div>
+          `;
+      }
+
+      return head(
+          'Meu boletim',
+          'Acompanhe suas médias e frequência em cada disciplina.'
+      ) + `
+          <div class="grid">
+              ${kpi('Média geral', average(s), 'Todas as disciplinas')}
+              ${kpi('Frequência geral', attendance(s), 'Frequência acumulada')}
+              ${kpi('Faltas gerais', s.absences || 0, 'Total acumulado')}
+          </div>
+
+          <div class="card">
+              <h3>Desempenho por disciplina</h3>
+              <table>
+                  <thead>
+                      <tr>
+                          <th>Disciplina</th>
+                          <th>Média</th>
+                          <th>Frequência</th>
+                          <th>Faltas</th>
+                          <th>Ação</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      ${subjectRows || `
+                          <tr>
+                              <td colspan="5">
+                                  Nenhuma disciplina encontrada.
+                              </td>
+                          </tr>
+                      `}
+                  </tbody>
+              </table>
+          </div>
+      `;
   }
 
   if (p === 'notificacoes') {

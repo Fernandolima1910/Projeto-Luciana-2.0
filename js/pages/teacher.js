@@ -5,267 +5,136 @@
 
 function teacherPage(p, d) {
   
-if (p === 'notas') {
+  if (p === 'notas') {
 
-    // Recupera os cursos cadastrados.
-    const courses = getAcademicCourses(d);
+      const session = JSON.parse(
+          sessionStorage.getItem('eduUser') || 'null'
+      );
 
-    // Mantém somente um curso ainda existente.
-    const selectedCourse = courses.some(c =>
-        String(c.id) === String(gradeSelectedCourse)
-    ) ? gradeSelectedCourse : '';
+      // Recupera as atribuições do professor conectado.
+      const teacherAssignments = session?.role === 'professor'
+          ? (d.teacherAssignments || []).filter(a =>
+              String(a.teacherId) === String(session.id)
+          )
+          : [];
 
-    // Turmas pertencentes ao curso selecionado.
-    const availableClasses = getAcademicClasses(d, selectedCourse);
-    const classes = availableClasses.map(c => c.name);
+      // IDs dos cursos em que o professor possui atribuições.
+      const assignedClassIds = new Set(
+          teacherAssignments.map(a => String(a.classId))
+      );
 
-    const selected = classes.includes(gradeSelectedClass)
-        ? gradeSelectedClass
-        : '';
+      const assignedCourseIds = new Set(
+          (d.classes || [])
+              .filter(c => assignedClassIds.has(String(c.id)))
+              .map(c => String(c.courseId))
+      );
 
-    // Disciplinas pertencentes ao curso selecionado.
-    const availableSubjects = getAcademicSubjects(d, selectedCourse);
+      const allCourses = getAcademicCourses(d);
 
-    const selectedSubject = availableSubjects.some(s =>
-        String(s.id) === String(gradeSelectedSubject)
-    ) ? gradeSelectedSubject : '';
+      const courses = session?.role === 'professor'
+          ? allCourses.filter(c =>
+              assignedCourseIds.has(String(c.id))
+          )
+          : allCourses;
 
-    // Alunos da turma selecionada.
-    const students = selected
-        ? getAcademicStudents(d, selectedCourse, selected)
-        : [];
+      // Mantém somente um curso ainda existente.
+      const selectedCourse = courses.some(c =>
+          String(c.id) === String(gradeSelectedCourse)
+      ) ? gradeSelectedCourse : '';
 
-    // Avaliações da disciplina selecionada.
-    const assessments = selected && selectedSubject
-        ? assessmentList(selected, selectedSubject)
-        : [];
+      // Turmas pertencentes ao curso selecionado.
+      const allClasses = getAcademicClasses(d, selectedCourse);
 
-    // Avaliações antigas ainda sem disciplina.
-    const unassignedAssessments = selected
-        ? assessmentList(selected).filter(a => !a.subjectId)
-        : [];
+      const availableClasses = session?.role === 'professor'
+          ? allClasses.filter(c =>
+              assignedClassIds.has(String(c.id))
+          )
+          : allClasses;
 
-    return head(
-        'Lançamento de notas',
-        'Selecione o curso, a turma e a disciplina para gerenciar as avaliações e lançar as notas.'
-    ) + `
+      const classes = availableClasses.map(c => c.name);
 
-    <div class="card">
+      const selected = classes.includes(gradeSelectedClass)
+          ? gradeSelectedClass
+          : '';
 
-      <div class="field">
-        <label for="gradeCourse">Curso</label>
-        <select id="gradeCourse" onchange="selectGradeCourse(this.value)">
-          <option value="">Selecione um curso</option>
-          ${courses.map(c => `
-            <option value="${c.id}" ${selectedCourse === c.id ? 'selected' : ''}>
-              ${c.name}
-            </option>
-          `).join('')}
-        </select>
-      </div>
+      // Disciplinas pertencentes ao curso selecionado.
+      const allSubjects = getAcademicSubjects(d, selectedCourse);
 
-      <div class="field">
-        <label for="gradeClass">Turma</label>
-        <select
-          id="gradeClass"
-          onchange="selectGradeClass(this.value)"
-          ${!selectedCourse ? 'disabled' : ''}
-        >
-          <option value="">Selecione uma turma</option>
-          ${classes.map(c => `
-            <option value="${c}" ${selected === c ? 'selected' : ''}>
-              ${c}
-            </option>
-          `).join('')}
-        </select>
-      </div>
+      const availableSubjects = session?.role === 'professor'
+          ? allSubjects.filter(s =>
+              teacherAssignments.some(a =>
+                  String(a.subjectId) === String(s.id) &&
+                  assignedClassIds.has(String(a.classId)) &&
+                  String(
+                      (d.classes || []).find(c =>
+                          String(c.id) === String(a.classId)
+                      )?.courseId
+                  ) === String(selectedCourse)
+              )
+          )
+          : allSubjects;
 
-      <div class="field">
-        <label for="gradeSubject">Disciplina</label>
-        <select
-          id="gradeSubject"
-          onchange="selectGradeSubject(this.value)"
-          ${!selected ? 'disabled' : ''}
-        >
-          <option value="">Selecione uma disciplina</option>
-          ${availableSubjects.map(s => `
-            <option value="${s.id}" ${selectedSubject === s.id ? 'selected' : ''}>
-              ${s.name}
-            </option>
-          `).join('')}
-        </select>
-      </div>
+      const selectedSubject = availableSubjects.some(s =>
+          String(s.id) === String(gradeSelectedSubject)
+      ) ? gradeSelectedSubject : '';
 
-      ${!selectedCourse
-        ? '<p class="muted">Selecione um curso para visualizar suas turmas.</p>'
-        : !selected
-          ? '<p class="muted">Selecione uma turma para continuar.</p>'
-          : !selectedSubject
-            ? '<p class="muted">Selecione uma disciplina para visualizar as avaliações.</p>'
-            : `
+      // Alunos da turma selecionada.
+      const students = selected
+          ? getAcademicStudents(d, selectedCourse, selected)
+          : [];
 
-        <div class="page-head">
-          <div>
-            <h3 class="section-title">
-              Avaliações de ${availableSubjects.find(s => String(s.id) === String(selectedSubject))?.name || ''}
-            </h3>
-            <p class="muted">
-              Turma ${selected}. Cada avaliação possui um peso próprio.
-            </p>
-          </div>
+      // Avaliações da disciplina selecionada.
+      const assessments = selected && selectedSubject
+          ? assessmentList(selected, selectedSubject)
+          : [];
 
-          <button class="btn primary" onclick="openAssessmentForm()">
-            + Adicionar avaliação
-          </button>
-        </div>
+      // Avaliações antigas ainda sem disciplina.
+      const unassignedAssessments = selected
+          ? assessmentList(selected).filter(a => !a.subjectId)
+          : [];
 
-        ${unassignedAssessments.length ? `
-          <div class="card">
-            <h3>Avaliações sem disciplina</h3>
-            <p class="muted">
-              Estas avaliações foram cadastradas antes da organização por disciplina.
-              Edite cada uma para vinculá-la à disciplina correta.
-            </p>
+      return head(
+          'Lançamento de notas',
+          'Selecione o curso, a turma e a disciplina para gerenciar as avaliações e lançar as notas.'
+      ) + `
 
-            ${unassignedAssessments.map(a => `
-              <div class="actions">
-                <span>${a.name}</span>
-                <button
-                  class="btn outline btn-small"
-                  onclick="openAssessmentForm('${a.id}')"
-                >
-                  Vincular disciplina
-                </button>
-              </div>
+      <div class="card">
+
+        <div class="field">
+          <label for="gradeCourse">Curso</label>
+          <select id="gradeCourse" onchange="selectGradeCourse(this.value)">
+            <option value="">Selecione um curso</option>
+            ${courses.map(c => `
+              <option value="${c.id}" ${selectedCourse === c.id ? 'selected' : ''}>
+                ${c.name}
+              </option>
             `).join('')}
-          </div>
-        ` : ''}
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Avaliação</th>
-                <th>Peso</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              ${assessments.map(a => `
-                <tr>
-                  <td><b>${a.name}</b></td>
-                  <td>${a.weight}</td>
-                  <td>
-                    <div class="actions">
-                      <button
-                        class="btn outline btn-small"
-                        onclick="openAssessmentForm('${a.id}')"
-                      >
-                        Editar
-                      </button>
-
-                      <button
-                        class="btn danger btn-small"
-                        onclick="openDeleteAssessment('${a.id}')"
-                      >
-                        Excluir
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              `).join('')}
-
-              ${assessments.length === 0 ? `
-                <tr>
-                  <td colspan="3">
-                    Nenhuma avaliação cadastrada nesta disciplina.
-                  </td>
-                </tr>
-              ` : ''}
-            </tbody>
-          </table>
-        </div>
-
-        <div class="table-wrap" id="sessao_notas">
-          <table>
-            <thead>
-              <tr>
-                <th>Aluno</th>
-                ${assessments.map(a => `
-                  <th>
-                    ${a.name}<br>
-                    <small>Peso ${a.weight}</small>
-                  </th>
-                `).join('')}
-                <th>Média</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              ${students.map(s => `
-                <tr>
-                  <td>
-                    ${s.name}<br>
-                    <small>${s.id}</small>
-                  </td>
-
-                  ${assessments.map(a => `
-                    <td>
-                      <input
-                        class="grade"
-                        data-id="${s.id}"
-                        data-assessment="${a.id}"
-                        type="number"
-                        min="0"
-                        max="10"
-                        step=".1"
-                        value="${s.grades && s.grades[a.id] !== undefined ? s.grades[a.id] : ''}"
-                        placeholder="—"
-                        style="width:75px"
-                      >
-                    </td>
-                  `).join('')}
-
-                  <td><b>${averageBySubject(s, selectedSubject)}</b></td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-
-        <button
-          type="button"
-          class="fab-btn"
-          id="btnFlutuanteNotas"
-          aria-label="Salvar notas"
-          onclick="saveGrades()"
-          ${assessments.length === 0 ? 'disabled' : ''}
-        >
-          💾
-        </button>
-
-      `}
-    </div>
-
-    <!-- FORMULÁRIO DE AVALIAÇÃO -->
-    <div class="modal-overlay" id="assessmentForm" style="display:none;">
-      <div class="modal-card">
-
-        <div class="modal-header">
-          <h3 id="assessmentFormTitle">Nova avaliação</h3>
-          <button
-            type="button"
-            class="modal-close"
-            onclick="closeAssessmentForm()"
-          >
-            ×
-          </button>
+          </select>
         </div>
 
         <div class="field">
-          <label for="assessmentSubject">Disciplina</label>
-          <select id="assessmentSubject">
+          <label for="gradeClass">Turma</label>
+          <select
+            id="gradeClass"
+            onchange="selectGradeClass(this.value)"
+            ${!selectedCourse ? 'disabled' : ''}
+          >
+            <option value="">Selecione uma turma</option>
+            ${classes.map(c => `
+              <option value="${c}" ${selected === c ? 'selected' : ''}>
+                ${c}
+              </option>
+            `).join('')}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="gradeSubject">Disciplina</label>
+          <select
+            id="gradeSubject"
+            onchange="selectGradeSubject(this.value)"
+            ${!selected ? 'disabled' : ''}
+          >
             <option value="">Selecione uma disciplina</option>
             ${availableSubjects.map(s => `
               <option value="${s.id}" ${selectedSubject === s.id ? 'selected' : ''}>
@@ -275,85 +144,289 @@ if (p === 'notas') {
           </select>
         </div>
 
-        <div class="field">
-          <label for="assessmentName">Nome da avaliação</label>
-          <input
-            type="text"
-            id="assessmentName"
-            placeholder="Ex: Prova 1"
-          >
-        </div>
+        ${!selectedCourse
+          ? '<p class="muted">Selecione um curso para visualizar suas turmas.</p>'
+          : !selected
+            ? '<p class="muted">Selecione uma turma para continuar.</p>'
+            : !selectedSubject
+              ? '<p class="muted">Selecione uma disciplina para visualizar as avaliações.</p>'
+              : `
 
-        <div class="field">
-          <label for="assessmentWeight">Peso da avaliação</label>
-          <input
-            type="number"
-            id="assessmentWeight"
-            min="0.1"
-            step="0.1"
-            placeholder="Ex: 2"
-          >
-        </div>
+          <div class="page-head">
+            <div>
+              <h3 class="section-title">
+                Avaliações de ${availableSubjects.find(s => String(s.id) === String(selectedSubject))?.name || ''}
+              </h3>
+              <p class="muted">
+                Turma ${selected}. Cada avaliação possui um peso próprio.
+              </p>
+            </div>
 
-        <input type="hidden" id="assessmentId">
+            <button class="btn primary" onclick="openAssessmentForm()">
+              + Adicionar avaliação
+            </button>
+          </div>
 
-        <div class="modal-actions">
-          <button class="btn outline" onclick="closeAssessmentForm()">
-            Cancelar
-          </button>
+          ${unassignedAssessments.length ? `
+            <div class="card">
+              <h3>Avaliações sem disciplina</h3>
+              <p class="muted">
+                Estas avaliações foram cadastradas antes da organização por disciplina.
+                Edite cada uma para vinculá-la à disciplina correta.
+              </p>
 
-          <button class="btn primary" onclick="saveAssessmentForm()">
-            Salvar avaliação
-          </button>
-        </div>
+              ${unassignedAssessments.map(a => `
+                <div class="actions">
+                  <span>${a.name}</span>
+                  <button
+                    class="btn outline btn-small"
+                    onclick="openAssessmentForm('${a.id}')"
+                  >
+                    Vincular disciplina
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
 
-      </div>
-    </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Avaliação</th>
+                  <th>Peso</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
 
-    <!-- MODAL DE EXCLUSÃO -->
-    <div class="modal-overlay" id="deleteAssessmentModal" style="display:none;">
-      <div class="modal-card">
+              <tbody>
+                ${assessments.map(a => `
+                  <tr>
+                    <td><b>${a.name}</b></td>
+                    <td>${a.weight}</td>
+                    <td>
+                      <div class="actions">
+                        <button
+                          class="btn outline btn-small"
+                          onclick="openAssessmentForm('${a.id}')"
+                        >
+                          Editar
+                        </button>
 
-        <div class="modal-header">
-          <h3>Excluir avaliação</h3>
+                        <button
+                          class="btn danger btn-small"
+                          onclick="openDeleteAssessment('${a.id}')"
+                        >
+                          Excluir
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+
+                ${assessments.length === 0 ? `
+                  <tr>
+                    <td colspan="3">
+                      Nenhuma avaliação cadastrada nesta disciplina.
+                    </td>
+                  </tr>
+                ` : ''}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap" id="sessao_notas">
+            <table>
+              <thead>
+                <tr>
+                  <th>Aluno</th>
+                  ${assessments.map(a => `
+                    <th>
+                      ${a.name}<br>
+                      <small>Peso ${a.weight}</small>
+                    </th>
+                  `).join('')}
+                  <th>Média</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${students.map(s => `
+                  <tr>
+                    <td>
+                      ${s.name}<br>
+                      <small>${s.id}</small>
+                    </td>
+
+                    ${assessments.map(a => `
+                      <td>
+                        <input
+                          class="grade"
+                          data-id="${s.id}"
+                          data-assessment="${a.id}"
+                          type="number"
+                          min="0"
+                          max="10"
+                          step=".1"
+                          value="${s.grades && s.grades[a.id] !== undefined ? s.grades[a.id] : ''}"
+                          placeholder="—"
+                          style="width:75px"
+                        >
+                      </td>
+                    `).join('')}
+
+                    <td><b>${averageBySubject(s, selectedSubject)}</b></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
           <button
             type="button"
-            class="modal-close"
-            onclick="closeDeleteAssessment()"
+            class="fab-btn"
+            id="btnFlutuanteNotas"
+            aria-label="Salvar notas"
+            onclick="saveGrades()"
+            ${assessments.length === 0 ? 'disabled' : ''}
           >
-            ×
-          </button>
-        </div>
-
-        <p>Tem certeza de que deseja excluir esta avaliação?</p>
-
-        <p class="muted" id="deleteAssessmentName"></p>
-
-        <p class="muted">
-          As notas vinculadas a esta avaliação também serão excluídas.
-        </p>
-
-        <input type="hidden" id="deleteAssessmentId">
-
-        <div class="modal-actions">
-          <button class="btn outline" onclick="closeDeleteAssessment()">
-            Cancelar
+            💾
           </button>
 
-          <button class="btn danger" onclick="confirmDeleteAssessment()">
-            Excluir avaliação
-          </button>
-        </div>
-
+        `}
       </div>
-    </div>
 
-    `;
-}
+      <!-- FORMULÁRIO DE AVALIAÇÃO -->
+      <div class="modal-overlay" id="assessmentForm" style="display:none;">
+        <div class="modal-card">
+
+          <div class="modal-header">
+            <h3 id="assessmentFormTitle">Nova avaliação</h3>
+            <button
+              type="button"
+              class="modal-close"
+              onclick="closeAssessmentForm()"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="field">
+            <label for="assessmentSubject">Disciplina</label>
+            <select id="assessmentSubject">
+              <option value="">Selecione uma disciplina</option>
+              ${availableSubjects.map(s => `
+                <option value="${s.id}" ${selectedSubject === s.id ? 'selected' : ''}>
+                  ${s.name}
+                </option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="assessmentName">Nome da avaliação</label>
+            <input
+              type="text"
+              id="assessmentName"
+              placeholder="Ex: Prova 1"
+            >
+          </div>
+
+          <div class="field">
+            <label for="assessmentWeight">Peso da avaliação</label>
+            <input
+              type="number"
+              id="assessmentWeight"
+              min="0.1"
+              step="0.1"
+              placeholder="Ex: 2"
+            >
+          </div>
+
+          <input type="hidden" id="assessmentId">
+
+          <div class="modal-actions">
+            <button class="btn outline" onclick="closeAssessmentForm()">
+              Cancelar
+            </button>
+
+            <button class="btn primary" onclick="saveAssessmentForm()">
+              Salvar avaliação
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- MODAL DE EXCLUSÃO -->
+      <div class="modal-overlay" id="deleteAssessmentModal" style="display:none;">
+        <div class="modal-card">
+
+          <div class="modal-header">
+            <h3>Excluir avaliação</h3>
+            <button
+              type="button"
+              class="modal-close"
+              onclick="closeDeleteAssessment()"
+            >
+              ×
+            </button>
+          </div>
+
+          <p>Tem certeza de que deseja excluir esta avaliação?</p>
+
+          <p class="muted" id="deleteAssessmentName"></p>
+
+          <p class="muted">
+            As notas vinculadas a esta avaliação também serão excluídas.
+          </p>
+
+          <input type="hidden" id="deleteAssessmentId">
+
+          <div class="modal-actions">
+            <button class="btn outline" onclick="closeDeleteAssessment()">
+              Cancelar
+            </button>
+
+            <button class="btn danger" onclick="confirmDeleteAssessment()">
+              Excluir avaliação
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      `;
+  }
 
   if (p === 'frequencia') {
-    // Busca as turmas cadastradas pelo coordenador.
-    const classes = (d.classes || []).map(c => c.name);
+    // Identifica o professor conectado.
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    // Recupera as atribuições do professor.
+    const teacherAssignments = session?.role === 'professor'
+        ? (d.teacherAssignments || []).filter(a =>
+            String(a.teacherId) === String(session.id)
+        )
+        : [];
+
+    // Identifica as turmas atribuídas.
+    const assignedClassIds = new Set(
+        teacherAssignments.map(a => String(a.classId))
+    );
+
+    // Busca as turmas cadastradas.
+    const allClasses = d.classes || [];
+
+    const availableClasses = session?.role === 'professor'
+        ? allClasses.filter(c =>
+            assignedClassIds.has(String(c.id))
+        )
+        : allClasses;
+
+    const classes = availableClasses.map(c => c.name);
 
     const selected = classes.includes(frequencySelectedClass)
         ? frequencySelectedClass
@@ -376,12 +449,24 @@ if (p === 'notas') {
           )
         : null;
 
-    // Busca somente as disciplinas daquele curso.
-    const subjects = course
-        ? (d.subjects || [])
-            .filter(s => String(s.courseId) === String(course.id))
-            .map(s => s.name)
+    // Busca somente as disciplinas do curso da turma.
+    const allSubjects = course
+        ? (d.subjects || []).filter(s =>
+            String(s.courseId) === String(course.id)
+        )
         : [];
+
+    // Mantém somente as disciplinas atribuídas ao professor.
+    const availableSubjects = session?.role === 'professor'
+        ? allSubjects.filter(s =>
+            teacherAssignments.some(a =>
+                String(a.subjectId) === String(s.id) &&
+                String(a.classId) === String(classItem?.id)
+            )
+        )
+        : allSubjects;
+
+    const subjects = availableSubjects.map(s => s.name);
 
     // Confere se a disciplina selecionada ainda existe.
     const selectedSubject = subjects.includes(frequencySelectedSubject)
@@ -554,7 +639,7 @@ if (p === 'notas') {
       `}
 
     </div>`;
-}
+  }
 
   // Tela padrão: #inicio
   return head('Painel do professor', 'Gerencie turmas, notas e frequência.') + `
