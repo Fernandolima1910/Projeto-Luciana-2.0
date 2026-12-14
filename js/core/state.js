@@ -67,7 +67,14 @@ const initial = {
     { title: 'Atenção à frequência', detail: 'Acompanhe seu percentual de presença para evitar atingir o limite de faltas.', date: '05/12/2026' }
   ],
   requests: [],
-  audit: []
+  
+  audit: [],
+
+  // Cadastro dos professores
+  teachers: [],
+
+  // Disciplinas e turmas atribuídas a cada professor
+  teacherAssignments: []
 };
 
 // Avaliações criadas por padrão para cada turma
@@ -120,7 +127,23 @@ function data() {
   d.notices = d.notices || [];
   d.requests = d.requests || [];
   d.audit = d.audit || [];
+  d.teachers = Array.isArray(d.teachers) ? d.teachers : [];
+  d.teacherAssignments = Array.isArray(d.teacherAssignments) ? d.teacherAssignments : []
   d.assessments = d.assessments || {};
+
+  // Migra a conta antiga da professora Luciana
+  // para o novo cadastro de professores.
+  const luciana = d.teachers.find(t => t.username === 'professor');
+
+  if (!luciana) {
+    d.teachers.push({
+      id: 'professor-padrao',
+      name: 'Prof. Luciana Alves',
+      username: 'professor',
+      password: '1234',
+      email: ''
+    });
+  }
 
   // Garante que o histórico de chamadas seja armazenado como objeto.
   if (!d.frequencySessions || Array.isArray(d.frequencySessions)) {

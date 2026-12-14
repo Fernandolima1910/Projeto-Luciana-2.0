@@ -3,7 +3,301 @@
  * Rotas disponíveis: #inicio, #alunos, #indicadores, #solicitacoes
  */
 
+// Professor selecionado para gerenciamento de atribuições.
+let selectedTeacherId = null;
+
 function coordPage(p, d) {
+
+  // TELA DE ATRIBUIÇÃO DE DISCIPLINAS E TURMAS
+  if (p === 'atribuicoes') {
+    const teacher = d.teachers.find(t =>
+      String(t.id) === String(selectedTeacherId)
+    );
+
+    if (!teacher) {
+      return head(
+        'Professor não encontrado',
+        'Não foi possível localizar o professor selecionado.'
+      ) + `
+        <div class="card">
+          <a href="#professores" class="btn outline">
+            Voltar aos professores
+          </a>
+        </div>
+      `;
+    }
+
+    const assignments = d.teacherAssignments.filter(a =>
+      String(a.teacherId) === String(teacher.id)
+    );
+
+    return head(
+      'Atribuições do professor',
+      'Defina as disciplinas e turmas que este professor poderá acessar.'
+    ) + `
+
+    <div class="card">
+      <h3 class="section-title">${teacher.name}</h3>
+
+      <form id="teacherAssignmentForm" class="toolbar">
+
+        <select
+          id="assignmentClass"
+          required
+          onchange="updateAssignmentSubjectOptions()"
+          >
+          <option value="">Selecione a turma</option>
+
+          ${d.classes.map(classItem => {
+            const course = d.courses.find(c =>
+              String(c.id) === String(classItem.courseId)
+            );
+
+            return `
+              <option value="${classItem.id}">${classItem.name} — ${course ? course.name : 'Curso não encontrado'}</option>
+            `;
+          }).join('')}
+
+        </select>
+
+       <select id="assignmentSubject" required>
+          <option value="">Selecione primeiro uma turma</option>
+       </select>
+
+        <button type="submit" class="btn primary">
+          Atribuir disciplina
+        </button>
+
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Disciplinas e turmas atribuídas</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Turma</th>
+              <th>Disciplina</th>
+              <th>Curso</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${assignments.map(assignment => {
+              const classItem = d.classes.find(c =>
+                String(c.id) === String(assignment.classId)
+              );
+
+              const subject = d.subjects.find(s =>
+                String(s.id) === String(assignment.subjectId)
+              );
+
+              const course = d.courses.find(c =>
+                String(c.id) === String(assignment.courseId)
+              );
+
+              return `
+                <tr>
+                  <td>${classItem ? classItem.name : 'Turma não encontrada'}</td>
+                  <td>${subject ? subject.name : 'Disciplina não encontrada'}</td>
+                  <td>${course ? course.name : 'Curso não encontrado'}</td>
+                  <td>
+                      <button
+                          type="button"
+                          class="btn danger btn-small"
+                          onclick="deleteTeacherAssignment('${assignment.id}')">
+                          Excluir
+                      </button>
+                  </td>
+                </tr>
+              `;
+            }).join('') || `
+              <tr>
+                <td colspan="4">Nenhuma atribuição realizada.</td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+
+      <a href="#professores" class="btn outline">
+        Voltar aos professores
+      </a>
+    </div>
+
+    `;
+  }
+
+  // GERENCIAMENTO DE PROFESSORES
+  if (p === 'professores') {
+    return head(
+      'Gerenciamento de professores',
+      'Cadastre professores e atribua turmas e disciplinas.'
+    ) + `
+
+    <div class="card">
+      <h3 class="section-title">Cadastrar professor</h3>
+
+      <form id="teacherForm" class="toolbar">
+
+        <input
+          type="text"
+          id="teacherName"
+          placeholder="Nome completo"
+          required
+        >
+
+        <input
+          type="email"
+          id="teacherEmail"
+          placeholder="E-mail"
+        >
+
+        <input
+          type="text"
+          id="teacherUsername"
+          placeholder="Nome de usuário"
+          required
+        >
+
+        <input
+          type="password"
+          id="teacherPassword"
+          placeholder="Senha de acesso"
+          required
+        >
+
+        <button type="submit" class="btn primary">
+          Cadastrar professor
+        </button>
+
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Professores cadastrados</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Usuário</th>
+              <th>E-mail</th>
+              <th>Disciplinas atribuídas</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${d.teachers.map(teacher => {
+              const assignments = d.teacherAssignments.filter(a =>
+                String(a.teacherId) === String(teacher.id)
+              );
+
+              return `
+                <tr>
+                  <td>${teacher.name}</td>
+                  <td>${teacher.username}</td>
+                  <td>${teacher.email || '—'}</td>
+                  <td>${assignments.length}</td>
+                  <td>
+                    <div class="actions">
+                      <button
+                          type="button"
+                          class="btn outline btn-small"
+                          onclick="openTeacherAssignments('${teacher.id}')">
+                          Atribuir disciplinas
+                      </button>
+                      <button
+                          type="button"
+                          class="btn outline btn-small"
+                          onclick="editTeacher('${teacher.id}')">
+                          Editar
+                      </button>
+                      <button
+                          type="button"
+                          class="btn danger btn-small"
+                          onclick="deleteTeacher('${teacher.id}')">
+                          Excluir
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('') || `
+              <tr>
+                <td colspan="5">Nenhum professor cadastrado.</td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-overlay" id="editTeacherModal" style="display:none;">
+          <div class="modal-card">
+
+              <div class="modal-header">
+                  <h3>Editar professor</h3>
+
+                  <button
+                      type="button"
+                      class="modal-close"
+                      onclick="closeEditTeacher()">
+                      ×
+                  </button>
+              </div>
+
+              <input type="hidden" id="editTeacherId">
+
+              <div class="field">
+                  <label for="editTeacherName">Nome completo</label>
+                  <input type="text" id="editTeacherName" required>
+              </div>
+
+              <div class="field">
+                  <label for="editTeacherEmail">E-mail</label>
+                  <input type="email" id="editTeacherEmail">
+              </div>
+
+              <div class="field">
+                  <label for="editTeacherUsername">Nome de usuário</label>
+                  <input type="text" id="editTeacherUsername" required>
+              </div>
+
+              <div class="field">
+                  <label for="editTeacherPassword">Nova senha</label>
+                  <input
+                      type="password"
+                      id="editTeacherPassword"
+                      placeholder="Deixe vazio para manter a senha atual">
+              </div>
+
+              <div class="modal-actions">
+                  <button
+                      type="button"
+                      class="btn outline"
+                      onclick="closeEditTeacher()">
+                      Cancelar
+                  </button>
+
+                  <button
+                      type="button"
+                      class="btn primary"
+                      onclick="saveTeacherEdit()">
+                      Salvar alterações
+                  </button>
+              </div>
+
+          </div>
+      </div>
+    </div>
+
+    `;
+  }
+
   // GERENCIAMENTO DE CURSOS, DISCIPLINAS E TURMAS
   if (p === 'cursos') {
 
@@ -645,6 +939,7 @@ function coordPage(p, d) {
   </div>
   <div class="actions">
     <a class="btn primary" href="#alunos">Gerenciar alunos</a>
+    <a class="btn outline" href="#professores">Gerenciar professores</a>
     <a class="btn outline" href="#cursos">Cursos e turmas</a>
     <a class="btn outline" href="#indicadores">Ver indicadores</a>
     <a class="btn outline" href="#solicitacoes">Ver solicitações</a>

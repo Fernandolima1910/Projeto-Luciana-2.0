@@ -82,6 +82,247 @@ function generateAcademicId(prefix) {
     return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+// Abre a tela de atribuições do professor selecionado.
+function openTeacherAssignments(teacherId) {
+    const d = data();
+
+    const teacher = d.teachers.find(t =>
+        String(t.id) === String(teacherId)
+    );
+
+    if (!teacher) {
+        showAlert(
+            'Professor não encontrado.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    selectedTeacherId = teacher.id;
+    location.hash = 'atribuicoes';
+}
+
+// Atualiza as disciplinas disponíveis conforme a turma selecionada.
+function updateAssignmentSubjectOptions() {
+    const d = data();
+
+    const classSelect = document.getElementById('assignmentClass');
+    const subjectSelect = document.getElementById('assignmentSubject');
+
+    if (!classSelect || !subjectSelect) return;
+
+    const classItem = d.classes.find(c =>
+        String(c.id) === String(classSelect.value)
+    );
+
+    subjectSelect.innerHTML = '';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = classItem
+        ? 'Selecione a disciplina'
+        : 'Selecione primeiro uma turma';
+
+    subjectSelect.appendChild(defaultOption);
+
+    if (!classItem) return;
+
+    const subjects = d.subjects.filter(subject =>
+        String(subject.courseId) === String(classItem.courseId)
+    );
+
+    subjects.forEach(subject => {
+        const option = document.createElement('option');
+        option.value = subject.id;
+        option.textContent = subject.name;
+        subjectSelect.appendChild(option);
+    });
+
+    if (subjects.length === 0) {
+        defaultOption.textContent =
+            'Nenhuma disciplina cadastrada para este curso';
+    }
+}
+
+// Exclui uma atribuição de disciplina e turma de um professor.
+function deleteTeacherAssignment(assignmentId) {
+    const confirmed = confirm(
+        'Tem certeza de que deseja excluir esta atribuição?'
+    );
+
+    if (!confirmed) return;
+
+    const d = data();
+
+    const assignmentIndex = d.teacherAssignments.findIndex(a =>
+        String(a.id) === String(assignmentId)
+    );
+
+    if (assignmentIndex === -1) {
+        showAlert(
+            'Atribuição não encontrada.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    const assignment = d.teacherAssignments[assignmentIndex];
+
+    const teacher = d.teachers.find(t =>
+        String(t.id) === String(assignment.teacherId)
+    );
+
+    const subject = d.subjects.find(s =>
+        String(s.id) === String(assignment.subjectId)
+    );
+
+    d.teacherAssignments.splice(assignmentIndex, 1);
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de atribuição',
+        `A atribuição de ${subject?.name || 'disciplina não identificada'} do professor ${teacher?.name || 'não identificado'} foi excluída.`
+    );
+
+    save(d);
+    page();
+
+    showAlert(
+        'Atribuição excluída com sucesso.',
+        '#16a34a'
+    );
+}
+
+// Abre a janela de edição do professor.
+function editTeacher(teacherId) {
+    const d = data();
+
+    const teacher = d.teachers.find(t =>
+        String(t.id) === String(teacherId)
+    );
+
+    if (!teacher) {
+        showAlert('Professor não encontrado.', '#dc2626');
+        return;
+    }
+
+    document.getElementById('editTeacherId').value = teacher.id;
+    document.getElementById('editTeacherName').value = teacher.name;
+    document.getElementById('editTeacherEmail').value = teacher.email || '';
+    document.getElementById('editTeacherUsername').value = teacher.username;
+    document.getElementById('editTeacherPassword').value = '';
+
+    document.getElementById('editTeacherModal').style.display = 'flex';
+}
+
+// Fecha a janela de edição.
+function closeEditTeacher() {
+    const modal = document.getElementById('editTeacherModal');
+
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+// Salva as alterações do cadastro do professor.
+function saveTeacherEdit() {
+    const d = data();
+
+    const teacherId = document.getElementById('editTeacherId').value;
+    const name = document.getElementById('editTeacherName').value.trim();
+    const email = document.getElementById('editTeacherEmail').value.trim();
+    const username = document.getElementById('editTeacherUsername').value.trim();
+    const password = document.getElementById('editTeacherPassword').value;
+
+    const teacher = d.teachers.find(t =>
+        String(t.id) === String(teacherId)
+    );
+
+    if (!teacher) {
+        showAlert('Professor não encontrado.', '#dc2626');
+        return;
+    }
+
+    if (!name || !username) {
+        showAlert('Preencha o nome e o usuário.', '#dc2626');
+        return;
+    }
+
+    const usernameExists = d.teachers.some(t =>
+        String(t.id) !== String(teacherId) &&
+        t.username.toLowerCase() === username.toLowerCase()
+    );
+
+    if (usernameExists) {
+        showAlert('Este nome de usuário já está cadastrado.', '#dc2626');
+        return;
+    }
+
+    teacher.name = name;
+    teacher.email = email;
+    teacher.username = username;
+
+    if (password.trim()) {
+        teacher.password = password;
+    }
+
+    registerAcademicAudit(
+        d,
+        'Edição de professor',
+        `O cadastro do professor ${name} foi atualizado.`
+    );
+
+    save(d);
+    closeEditTeacher();
+    page();
+
+    showAlert('Professor atualizado com sucesso.', '#16a34a');
+}
+
+// Exclui o cadastro de um professor e suas atribuições.
+function deleteTeacher(teacherId) {
+    const d = data();
+
+    const teacher = d.teachers.find(t =>
+        String(t.id) === String(teacherId)
+    );
+
+    if (!teacher) {
+        showAlert('Professor não encontrado.', '#dc2626');
+        return;
+    }
+
+    const confirmed = confirm(
+        `Tem certeza de que deseja excluir o professor ${teacher.name}?`
+    );
+
+    if (!confirmed) return;
+
+    // Remove o professor.
+    d.teachers = d.teachers.filter(t =>
+        String(t.id) !== String(teacherId)
+    );
+
+    // Remove todas as atribuições vinculadas a ele.
+    d.teacherAssignments = d.teacherAssignments.filter(a =>
+        String(a.teacherId) !== String(teacherId)
+    );
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de professor',
+        `O professor ${teacher.name} e suas atribuições foram excluídos.`
+    );
+
+    save(d);
+    page();
+
+    showAlert(
+        'Professor e suas atribuições excluídos com sucesso.',
+        '#16a34a'
+    );
+}
+
 // Valida os dados recebidos no cadastro.
 function validateStudentData(id, name, students, course, email, phone, ignoreId = null) {
 
@@ -163,6 +404,98 @@ function finishRequest(id) {
 
 // Delegação de eventos dos formulários do coordenador.
 document.addEventListener('submit', e => {
+
+    // ==========================================
+    // CADASTRO DE PROFESSORES
+    // ==========================================
+    if (e.target.id === 'teacherForm') {
+        e.preventDefault();
+
+        const d = data();
+
+        const name = normalizeStudentName(
+            $('#teacherName').value
+        );
+
+        const email = $('#teacherEmail').value.trim();
+
+        const username = $('#teacherUsername').value
+            .trim()
+            .toLowerCase();
+
+        const password = $('#teacherPassword').value;
+
+        // Validação dos campos obrigatórios.
+        if (!name || !username || !password) {
+            showAlert(
+                'Preencha todos os campos obrigatórios.',
+                '#dc2626'
+            );
+            return;
+        }
+
+        // Validação do nome.
+        const validNamePattern =
+            /^[\p{L}\p{M}]+(?:[ '\u2019.-][\p{L}\p{M}]+)*$/u;
+
+        if (!validNamePattern.test(name)) {
+            showAlert(
+                'Informe um nome completo válido.',
+                '#dc2626'
+            );
+            return;
+        }
+
+        // Validação do e-mail.
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showAlert(
+                'Informe um endereço de e-mail válido.',
+                '#dc2626'
+            );
+            return;
+        }
+
+        // Verifica se o usuário já existe.
+        const usernameExists = d.teachers.some(t =>
+            String(t.username).toLowerCase() === username
+        );
+
+        if (usernameExists) {
+            showAlert(
+                'Este nome de usuário já está cadastrado.',
+                '#dc2626'
+            );
+            return;
+        }
+
+        // Cria o novo professor.
+        const newTeacher = {
+            id: generateAcademicId('professor'),
+            name,
+            email,
+            username,
+            password
+        };
+
+        d.teachers.push(newTeacher);
+
+        // Registra a operação na auditoria.
+        registerAcademicAudit(
+            d,
+            'Cadastro de professor',
+            `O professor ${name} foi cadastrado.`
+        );
+
+        save(d);
+        page();
+
+        showAlert(
+            'Professor cadastrado com sucesso.',
+            '#02026C'
+        );
+
+        return;
+    }
 
     // ==========================================
     // CADASTRO DE ALUNOS
@@ -364,11 +697,92 @@ document.addEventListener('submit', e => {
         save(d);
         page();
 
+
         showAlert('Turma cadastrada com sucesso.', '#02026C');
         return;
     }
 
+    // ==========================================
+    // ATRIBUIÇÃO DE DISCIPLINAS A PROFESSORES
+    // ==========================================
+    if (e.target.id === 'teacherAssignmentForm') {
+        e.preventDefault();
+
+        const d = data();
+
+        const teacher = d.teachers.find(t =>
+            String(t.id) === String(selectedTeacherId)
+        );
+
+        const classId = $('#assignmentClass').value;
+        const subjectId = $('#assignmentSubject').value;
+
+        const classItem = d.classes.find(c =>
+            String(c.id) === String(classId)
+        );
+
+        const subject = d.subjects.find(s =>
+            String(s.id) === String(subjectId)
+        );
+
+        if (!teacher) {
+            showAlert('Professor não encontrado.', '#dc2626');
+            return;
+        }
+
+        if (!classItem || !subject) {
+            showAlert('Selecione uma turma e uma disciplina válidas.', '#dc2626');
+            return;
+        }
+
+        if (String(classItem.courseId) !== String(subject.courseId)) {
+            showAlert(
+                'A turma e a disciplina precisam pertencer ao mesmo curso.',
+                '#dc2626'
+            );
+            return;
+        }
+
+        const alreadyAssigned = d.teacherAssignments.some(a =>
+            String(a.teacherId) === String(teacher.id) &&
+            String(a.classId) === String(classItem.id) &&
+            String(a.subjectId) === String(subject.id)
+        );
+
+        if (alreadyAssigned) {
+            showAlert(
+                'Esta disciplina já está atribuída ao professor nesta turma.',
+                '#dc2626'
+            );
+            return;
+        }
+
+        d.teacherAssignments.push({
+            id: generateAcademicId('atribuicao'),
+            teacherId: teacher.id,
+            courseId: classItem.courseId,
+            classId: classItem.id,
+            subjectId: subject.id
+        });
+
+        registerAcademicAudit(
+            d,
+            'Atribuição de disciplina',
+            `${subject.name} foi atribuída ao professor ${teacher.name} na turma ${classItem.name}.`
+        );
+
+        save(d);
+        page();
+
+        showAlert(
+            'Disciplina atribuída ao professor com sucesso.',
+            '#16a34a'
+        );
+
+        return;
+    }
 });
+
 
 function submitDocumentRequest(event, studentId) {
   event.preventDefault();
