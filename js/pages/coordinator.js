@@ -7,6 +7,231 @@
 let selectedTeacherId = null;
 
 function coordPage(p, d) {
+  // DETERMINA OS HORÁRIOS DAS DISCIPLINAS
+  if (p === 'horarios') {
+
+      const classes = d.classes || [];
+
+      const selectedClass = classes.find(c =>
+          String(c.id) === String(timetableSelectedClass)
+      );
+
+      const assignments = selectedClass
+          ? (d.teacherAssignments || []).filter(a =>
+              String(a.classId) === String(selectedClass.id)
+            )
+          : [];
+      
+      const timetableEntries = selectedClass
+        ? (d.timetable || []).filter(entry =>
+            String(entry.classId) === String(selectedClass.id)
+          )
+        : [];
+
+      return head(
+          'Grade de horários',
+          'Organize os horários semanais das turmas.'
+      ) + `
+
+      <div class="card">
+          <h3 class="section-title">Cadastro de horários</h3>
+
+          <div class="field">
+              <label for="timetableClass">Turma</label>
+
+              <select
+                  id="timetableClass"
+                  required
+                  onchange="selectTimetableClass(this.value)"
+              >
+                  <option value="">Selecione uma turma</option>
+
+                  ${classes.map(classItem => `
+                      <option
+                          value="${classItem.id}"
+                          ${String(classItem.id) === String(timetableSelectedClass) ? 'selected' : ''}
+                      >
+                          ${classItem.name}
+                      </option>
+                  `).join('')}
+              </select>
+          </div>
+
+          <p class="muted">
+              Selecione uma turma para organizar sua grade semanal.
+          </p>
+          ${selectedClass ? `
+            <div class="divider"></div>
+
+            <h3 class="section-title">Disciplinas e professores disponíveis</h3>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Disciplina</th>
+                            <th>Professor</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        ${assignments.map(assignment => {
+                            const subject = d.subjects.find(s =>
+                                String(s.id) === String(assignment.subjectId)
+                            );
+
+                            const teacher = d.teachers.find(t =>
+                                String(t.id) === String(assignment.teacherId)
+                            );
+
+                            return `
+                                <tr>
+                                    <td>${subject ? subject.name : 'Disciplina não encontrada'}</td>
+                                    <td>${teacher ? teacher.name : 'Professor não encontrado'}</td>
+                                </tr>
+                            `;
+                        }).join('') || `
+                            <tr>
+                                <td colspan="2">Nenhuma disciplina atribuída a esta turma.</td>
+                            </tr>
+                        `}
+                    </tbody>
+                </table>
+                        </div>
+
+            <div class="divider"></div>
+
+            <h3 class="section-title">Adicionar horário</h3>
+
+            ${assignments.length ? `
+                <form id="timetableForm">
+
+                    <div class="form-grid">
+
+                        <div class="field">
+                            <label for="timetableWeekday">Dia da semana</label>
+                            <select id="timetableWeekday" name="weekday" required>
+                                <option value="">Selecione o dia</option>
+                                ${weekdays.map(day => `
+                                    <option value="${day}">${day}</option>
+                                `).join('')}
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="timetableAssignment">Disciplina e professor</label>
+                            <select id="timetableAssignment" name="assignmentId" required>
+                                <option value="">Selecione</option>
+                                ${assignments.map(assignment => {
+                                    const subject = d.subjects.find(s =>
+                                        String(s.id) === String(assignment.subjectId)
+                                    );
+
+                                    const teacher = d.teachers.find(t =>
+                                        String(t.id) === String(assignment.teacherId)
+                                    );
+
+                                    return `
+                                        <option value="${assignment.id}">
+                                            ${subject ? subject.name : 'Disciplina'} — ${teacher ? teacher.name : 'Professor'}
+                                        </option>
+                                    `;
+                                }).join('')}
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="timetableStart">Horário de início</label>
+                            <input type="time" id="timetableStart" name="startTime" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="timetableEnd">Horário de término</label>
+                            <input type="time" id="timetableEnd" name="endTime" required>
+                        </div>
+
+                    </div>
+
+                    <button class="btn primary" type="submit">
+                        Adicionar horário
+                    </button>
+
+                </form>
+            ` : `
+                <p class="muted">
+                    Cadastre uma atribuição de disciplina e professor para esta turma antes de adicionar horários.
+                </p>
+            `}
+
+            <div class="divider"></div>
+
+              <h3 class="section-title">Horários cadastrados</h3>
+
+              <div class="table-wrap">
+                  <table>
+                      <thead>
+                          <tr>
+                              <th>Dia</th>
+                              <th>Horário</th>
+                              <th>Disciplina</th>
+                              <th>Professor</th>
+                              <th>Ações</th>
+                          </tr>
+                      </thead>
+
+                      <tbody>
+                          ${timetableEntries
+                              .sort((a, b) =>
+                                  weekdays.indexOf(a.weekday) - weekdays.indexOf(b.weekday) ||
+                                  a.startTime.localeCompare(b.startTime)
+                              )
+                              .map(entry => {
+                                  const subject = d.subjects.find(s =>
+                                      String(s.id) === String(entry.subjectId)
+                                  );
+
+                                  const teacher = d.teachers.find(t =>
+                                      String(t.id) === String(entry.teacherId)
+                                  );
+
+                                  return `
+                                      <tr>
+                                          <td>${entry.weekday}</td>
+                                          <td>${entry.startTime} às ${entry.endTime}</td>
+                                          <td>${subject ? subject.name : 'Disciplina não encontrada'}</td>
+                                          <td>${teacher ? teacher.name : 'Professor não encontrado'}</td>
+                                          <td>
+                                              <button
+                                                  class="btn outline"
+                                                  type="button"
+                                                  onclick="editTimetableEntry('${entry.id}')"
+                                              >
+                                                  Editar
+                                              </button>
+
+                                              <button
+                                                  class="btn danger"
+                                                  type="button"
+                                                  onclick="deleteTimetableEntry('${entry.id}')"
+                                              >
+                                                  Excluir
+                                              </button>
+                                          </td>
+                                      </tr>
+                                  `;
+                              }).join('') || `
+                                  <tr>
+                                      <td colspan="5">Nenhum horário cadastrado para esta turma.</td>
+                                  </tr>
+                              `}
+                      </tbody>
+                  </table>
+              </div>
+          ` : ''}
+        </div>
+
+        `;
+  }
 
   // TELA DE ATRIBUIÇÃO DE DISCIPLINAS E TURMAS
   if (p === 'atribuicoes') {
@@ -571,6 +796,7 @@ function coordPage(p, d) {
     `;
   }
 
+  // GERENCIAMENTO DE ALUNOS
   if (p === 'alunos') {
     return head('Cadastro centralizado de alunos', 'Consulte e cadastre estudantes no sistema.') + `
     <div class="card">
@@ -728,6 +954,7 @@ function coordPage(p, d) {
     </div>`;
   }
 
+  // GERENCIAMENTO DAS SOLICITAÇÕES
   if (p === 'solicitacoes') {
     return head('Solicitações de documentos', 'Acompanhe os pedidos enviados pelos alunos.') + `
   <div class="list">
@@ -758,7 +985,7 @@ function coordPage(p, d) {
 `;
   }
 
-  
+  // GERENCIAMENTO DOS INDICADORES ACADEMICOS
   if (p === 'indicadores') {
       const courses = getAcademicCourses(d);
 
@@ -929,7 +1156,6 @@ function coordPage(p, d) {
       </div>`;
   }
 
-
   // Tela padrão: #inicio
   return head('Painel da coordenação', 'Acompanhe cadastros, rendimento e solicitações.') + `
   <div class="grid">
@@ -941,6 +1167,7 @@ function coordPage(p, d) {
     <a class="btn primary" href="#alunos">Gerenciar alunos</a>
     <a class="btn outline" href="#professores">Gerenciar professores</a>
     <a class="btn outline" href="#cursos">Cursos e turmas</a>
+    <a class="btn outline" href="#horarios">Grade de horários</a>
     <a class="btn outline" href="#indicadores">Ver indicadores</a>
     <a class="btn outline" href="#solicitacoes">Ver solicitações</a>
   </div>`;
@@ -980,5 +1207,11 @@ function selectCoordinatorClass(value) {
 // Atualiza a disciplina selecionada nos indicadores da coordenação.
 function selectCoordinatorSubject(value) {
     coordSelectedSubject = value;
+    page();
+}
+
+// Atualiza a turma selecionada na grade de horários.
+function selectTimetableClass(value) {
+    timetableSelectedClass = value;
     page();
 }

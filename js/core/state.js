@@ -74,7 +74,10 @@ const initial = {
   teachers: [],
 
   // Disciplinas e turmas atribuídas a cada professor
-  teacherAssignments: []
+  teacherAssignments: [],
+  
+  // Horários semanais definidos pela coordenação
+  timetable: []
 };
 
 // Avaliações criadas por padrão para cada turma
@@ -96,6 +99,9 @@ let gradeSelectedSubject = '';
 let coordSelectedCourse = '';
 let coordSelectedClass = '';
 let coordSelectedSubject = '';
+
+// Turma selecionada na organização da grade semanal.
+let timetableSelectedClass = '';
 
 function frequencyData() {
   const date = new Date();
@@ -128,7 +134,8 @@ function data() {
   d.requests = d.requests || [];
   d.audit = d.audit || [];
   d.teachers = Array.isArray(d.teachers) ? d.teachers : [];
-  d.teacherAssignments = Array.isArray(d.teacherAssignments) ? d.teacherAssignments : []
+  d.teacherAssignments = Array.isArray(d.teacherAssignments) ? d.teacherAssignments : [];
+  d.timetable = Array.isArray(d.timetable) ? d.timetable : [];
   d.assessments = d.assessments || {};
 
   // Migra a conta antiga da professora Luciana
@@ -300,3 +307,6 @@ const classSubjects = {
   'Desenvolvimento Web Mobile': ['Análise e Levantamento de Requisitos', 'Programação Mobile'],
   'Marketing e Mídias Sociais': ['Estratégia Digital e Métricas', 'Gestão de Conteúdo']
 };
+
+// Dias disponíveis para a organização da grade semanal.
+const weekdays = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];

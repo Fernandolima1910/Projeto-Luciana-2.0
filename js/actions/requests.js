@@ -168,6 +168,20 @@ function deleteTeacherAssignment(assignmentId) {
 
     const assignment = d.teacherAssignments[assignmentIndex];
 
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.subjectId) === String(assignment.subjectId) &&
+        String(entry.teacherId) === String(assignment.teacherId) &&
+        String(entry.classId) === String(assignment.classId)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir esta atribuição enquanto houver horários vinculados a ela.',
+            '#dc2626'
+        );
+        return;
+    }
+
     const teacher = d.teachers.find(t =>
         String(t.id) === String(assignment.teacherId)
     );
@@ -781,6 +795,161 @@ document.addEventListener('submit', e => {
 
         return;
     }
+    
+    // Cadastro de horários da grade semanal.
+    if (e.target.id === 'timetableForm') {
+        e.preventDefault();
+
+        const session = JSON.parse(
+            sessionStorage.getItem('eduUser') || 'null'
+        );
+
+        if (!session || session.role !== 'coordenador') {
+            showAlert('Apenas a coordenação pode cadastrar horários.', '#dc2626');
+            return;
+        }
+
+        const d = data();
+        const formData = new FormData(e.target);
+
+        const weekday = formData.get('weekday');
+        const assignmentId = formData.get('assignmentId');
+        const startTime = formData.get('startTime');
+        const endTime = formData.get('endTime');
+
+        const classId = timetableSelectedClass;
+
+        const classItem = (d.classes || []).find(c =>
+            String(c.id) === String(classId)
+        );
+
+        if (!classItem) {
+            showAlert('Turma não encontrada.', '#dc2626');
+            return;
+        }
+
+        const assignment = (d.teacherAssignments || []).find(a =>
+            String(a.id) === String(assignmentId) &&
+            String(a.classId) === String(classItem.id)
+        );
+
+        if (!assignment) {
+            showAlert('Atribuição de disciplina inválida.', '#dc2626');
+            return;
+        }
+
+        if (!weekdays.includes(weekday)) {
+            showAlert('Selecione um dia válido.', '#dc2626');
+            return;
+        }
+
+        if (!startTime || !endTime || endTime <= startTime) {
+            showAlert('O horário de término deve ser posterior ao início.', '#dc2626');
+            return;
+        }
+
+        const toMinutes = time => {
+            const [hours, minutes] = time.split(':').map(Number);
+            return hours * 60 + minutes;
+        };
+
+        const start = toMinutes(startTime);
+        const end = toMinutes(endTime);
+
+        const hasOverlap = entry => {
+            if (
+                entry.weekday !== weekday ||
+                !entry.startTime ||
+                !entry.endTime
+            ) {
+                return false;
+            }
+
+            return (
+                start < toMinutes(entry.endTime) &&
+                end > toMinutes(entry.startTime)
+            );
+        };
+
+        const editingId = e.target.dataset.editingId || '';
+
+        const classConflict = (d.timetable || []).some(entry =>
+            String(entry.id) !== String(editingId) &&
+            String(entry.classId) === String(classItem.id) &&
+            hasOverlap(entry)
+        );
+
+        if (classConflict) {
+            showAlert('Já existe uma aula nesse horário para esta turma.', '#dc2626');
+            return;
+        }
+
+        const teacherConflict = (d.timetable || []).some(entry =>
+            String(entry.id) !== String(editingId) &&
+            String(entry.teacherId) === String(assignment.teacherId) &&
+            hasOverlap(entry)
+        );
+
+        if (teacherConflict) {
+            showAlert('Este professor já possui uma aula nesse horário.', '#dc2626');
+            return;
+        }
+
+        if (editingId) {
+            const entryIndex = d.timetable.findIndex(entry =>
+                String(entry.id) === String(editingId)
+            );
+
+            if (entryIndex === -1) {
+                showAlert('Horário não encontrado.', '#dc2626');
+                return;
+            }
+
+            d.timetable[entryIndex] = {
+                ...d.timetable[entryIndex],
+                subjectId: assignment.subjectId,
+                teacherId: assignment.teacherId,
+                weekday,
+                startTime,
+                endTime
+            };
+
+            registerAcademicAudit(
+                d,
+                'Edição de horário',
+                `Horário atualizado para ${classItem.name}: ${weekday}, ${startTime} às ${endTime}.`
+            );
+
+        } else {
+            d.timetable.push({
+                id: generateAcademicId('horario'),
+                classId: classItem.id,
+                subjectId: assignment.subjectId,
+                teacherId: assignment.teacherId,
+                weekday,
+                startTime,
+                endTime
+            });
+
+            registerAcademicAudit(
+                d,
+                'Cadastro de horário',
+                `Horário cadastrado para a turma ${classItem.name}: ${weekday}, ${startTime} às ${endTime}.`
+            );
+        }
+
+        save(d);
+        page();
+
+        showAlert(
+            editingId
+                ? 'Horário atualizado com sucesso.'
+                : 'Horário cadastrado com sucesso.',
+            '#16a34a'
+        );
+
+        return;
+    }
 });
 
 
@@ -1377,4 +1546,122 @@ window.deleteClass = function(id) {
     page();
 
     showAlert('Turma excluída com sucesso.',  "#16a34a");
+};
+
+// Exclui um horário cadastrado na grade semanal.
+window.deleteTimetableEntry = function(id) {
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (!session || session.role !== 'coordenador') {
+        showAlert(
+            'Apenas a coordenação pode excluir horários.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    const d = data();
+
+    const entry = (d.timetable || []).find(item =>
+        String(item.id) === String(id)
+    );
+
+    if (!entry) {
+        showAlert('Horário não encontrado.', '#dc2626');
+        return;
+    }
+
+    if (!confirm('Tem certeza de que deseja excluir este horário?')) {
+        return;
+    }
+
+    const classItem = (d.classes || []).find(c =>
+        String(c.id) === String(entry.classId)
+    );
+
+    const subject = (d.subjects || []).find(s =>
+        String(s.id) === String(entry.subjectId)
+    );
+
+    const teacher = (d.teachers || []).find(t =>
+        String(t.id) === String(entry.teacherId)
+    );
+
+    d.timetable = d.timetable.filter(item =>
+        String(item.id) !== String(id)
+    );
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de horário',
+        `Horário excluído: ${classItem?.name || 'Turma não encontrada'}, ${subject?.name || 'Disciplina não encontrada'}, ${entry.weekday}, ${entry.startTime} às ${entry.endTime}, professor ${teacher?.name || 'não encontrado'}.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Horário excluído com sucesso.', '#16a34a');
+};
+
+// Carrega os dados de um horário para edição.
+window.editTimetableEntry = function(id) {
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (!session || session.role !== 'coordenador') {
+        showAlert(
+            'Apenas a coordenação pode editar horários.',
+            '#dc2626'
+        );
+        return;
+    }
+
+    const d = data();
+
+    const entry = (d.timetable || []).find(item =>
+        String(item.id) === String(id)
+    );
+
+    if (!entry) {
+        showAlert('Horário não encontrado.', '#dc2626');
+        return;
+    }
+
+    timetableSelectedClass = entry.classId;
+
+    page();
+
+    const weekdayInput = document.querySelector('#timetableWeekday');
+    const assignmentInput = document.querySelector('#timetableAssignment');
+    const startInput = document.querySelector('#timetableStart');
+    const endInput = document.querySelector('#timetableEnd');
+    const form = document.querySelector('#timetableForm');
+
+    if (!form) return;
+
+    weekdayInput.value = entry.weekday;
+    assignmentInput.value = (d.teacherAssignments || []).find(a =>
+        String(a.classId) === String(entry.classId) &&
+        String(a.subjectId) === String(entry.subjectId) &&
+        String(a.teacherId) === String(entry.teacherId)
+    )?.id || '';
+
+    startInput.value = entry.startTime;
+    endInput.value = entry.endTime;
+
+    form.dataset.editingId = entry.id;
+
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    if (submitButton) {
+        submitButton.textContent = 'Salvar alterações';
+    }
+
+    form.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+    });
 };
