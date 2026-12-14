@@ -81,9 +81,22 @@ function getStudentSubjectAttendance(d, student, subjectName) {
 // Guarda a disciplina selecionada no boletim do aluno.
 let studentSelectedSubjectId = '';
 
+// Armazena a disciplina selecionada no filtro do boletim.
+let studentFilterSubjectId = '';
+
+// Atualiza o filtro de disciplinas.
+function selectStudentFilterSubject(subjectId) {
+    studentFilterSubjectId = subjectId;
+    page();
+}
+
 // Seleciona uma disciplina ou retorna à visão geral.
 function selectStudentSubject(subjectId) {
     studentSelectedSubjectId = subjectId;
+
+    // Limpa o filtro ao abrir ou fechar o detalhamento.
+    studentFilterSubjectId = '';
+
     page();
 }
 
@@ -106,7 +119,14 @@ function studentPage(p, d, u) {
           String(subject.id) === String(studentSelectedSubjectId || '')
       );
 
-      const subjectRows = subjects.map(subject => {
+      // Filtra as disciplinas conforme a escolha do aluno.
+      const filteredSubjects = studentFilterSubjectId
+          ? subjects.filter(subject =>
+              String(subject.id) === String(studentFilterSubjectId)
+          )
+          : subjects;
+
+      const subjectRows = filteredSubjects.map(subject => {
           const subjectAttendance = getStudentSubjectAttendance(
               d,
               s,
@@ -221,27 +241,49 @@ function studentPage(p, d, u) {
           </div>
 
           <div class="card">
-              <h3>Desempenho por disciplina</h3>
-              <table>
-                  <thead>
-                      <tr>
-                          <th>Disciplina</th>
-                          <th>Média</th>
-                          <th>Frequência</th>
-                          <th>Faltas</th>
-                          <th>Ação</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      ${subjectRows || `
-                          <tr>
-                              <td colspan="5">
-                                  Nenhuma disciplina encontrada.
-                              </td>
-                          </tr>
-                      `}
-                  </tbody>
-              </table>
+            <h3>Desempenho por disciplina</h3>
+
+            <div class="field">
+                <label for="studentSubjectFilter">
+                    Filtrar disciplina
+                </label>
+
+                <select
+                    id="studentSubjectFilter"
+                    onchange="selectStudentFilterSubject(this.value)"
+                >
+                    <option value="">Todas as disciplinas</option>
+
+                    ${subjects.map(subject => `
+                        <option
+                            value="${subject.id}"
+                            ${String(studentFilterSubjectId) === String(subject.id) ? 'selected' : ''}
+                        >
+                            ${subject.name}
+                        </option>
+                    `).join('')}
+                </select>
+            </div>
+                        <table>
+                <thead>
+                    <tr>
+                        <th>Disciplina</th>
+                        <th>Média</th>
+                        <th>Frequência</th>
+                        <th>Faltas</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${subjectRows || `
+                        <tr>
+                            <td colspan="5">
+                                Nenhuma disciplina encontrada.
+                            </td>
+                        </tr>
+                    `}
+                </tbody>
+            </table>
           </div>
       `;
   }
