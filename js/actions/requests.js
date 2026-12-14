@@ -93,7 +93,7 @@ function openTeacherAssignments(teacherId) {
     if (!teacher) {
         showAlert(
             'Professor não encontrado.',
-            '#dc2626'
+            "#F59E0B", "#f8a413"
         );
         return;
     }
@@ -161,8 +161,8 @@ function deleteTeacherAssignment(assignmentId) {
     if (assignmentIndex === -1) {
         showAlert(
             'Atribuição não encontrada.',
-            '#dc2626'
-        );
+            "#F59E0B", "#f8a413");
+        
         return;
     }
 
@@ -202,7 +202,7 @@ function editTeacher(teacherId) {
     );
 
     if (!teacher) {
-        showAlert('Professor não encontrado.', '#dc2626');
+        showAlert('Professor não encontrado.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -239,12 +239,12 @@ function saveTeacherEdit() {
     );
 
     if (!teacher) {
-        showAlert('Professor não encontrado.', '#dc2626');
+        showAlert('Professor não encontrado.', "#F59E0B", "#f8a413");
         return;
     }
 
     if (!name || !username) {
-        showAlert('Preencha o nome e o usuário.', '#dc2626');
+        showAlert('Preencha o nome e o usuário.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -254,7 +254,7 @@ function saveTeacherEdit() {
     );
 
     if (usernameExists) {
-        showAlert('Este nome de usuário já está cadastrado.', '#dc2626');
+        showAlert('Este nome de usuário já está cadastrado.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -288,7 +288,7 @@ function deleteTeacher(teacherId) {
     );
 
     if (!teacher) {
-        showAlert('Professor não encontrado.', '#dc2626');
+        showAlert('Professor não encontrado.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -429,8 +429,7 @@ document.addEventListener('submit', e => {
         if (!name || !username || !password) {
             showAlert(
                 'Preencha todos os campos obrigatórios.',
-                '#dc2626'
-            );
+             "#F59E0B", "#f8a413");
             return;
         }
 
@@ -441,8 +440,7 @@ document.addEventListener('submit', e => {
         if (!validNamePattern.test(name)) {
             showAlert(
                 'Informe um nome completo válido.',
-                '#dc2626'
-            );
+              "#F59E0B", "#f8a413");
             return;
         }
 
@@ -450,8 +448,7 @@ document.addEventListener('submit', e => {
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             showAlert(
                 'Informe um endereço de e-mail válido.',
-                '#dc2626'
-            );
+               "#F59E0B", "#f8a413");
             return;
         }
 
@@ -463,7 +460,7 @@ document.addEventListener('submit', e => {
         if (usernameExists) {
             showAlert(
                 'Este nome de usuário já está cadastrado.',
-                '#dc2626'
+                "#F59E0B", "#f8a413"
             );
             return;
         }
@@ -491,7 +488,7 @@ document.addEventListener('submit', e => {
 
         showAlert(
             'Professor cadastrado com sucesso.',
-            '#02026C'
+            '#16a34a'
         );
 
         return;
@@ -538,7 +535,7 @@ document.addEventListener('submit', e => {
         save(d);
         page();
 
-        showAlert('Aluno cadastrado com sucesso.', '#02026C');
+        showAlert('Aluno cadastrado com sucesso.', '#16a34a');
         return;
     }
 
@@ -554,12 +551,12 @@ document.addEventListener('submit', e => {
         );
 
         if (!name) {
-            showAlert('Informe o nome do curso.', '#dc2626');
+            showAlert('Informe o nome do curso.', "#F59E0B", "#f8a413");
             return;
         }
 
         if (academicNameExists(d.courses, name)) {
-            showAlert('Este curso já está cadastrado.', '#dc2626');
+            showAlert('Este curso já está cadastrado.', "#F59E0B", "#f8a413");
             return;
         }
 
@@ -579,7 +576,7 @@ document.addEventListener('submit', e => {
         save(d);
         page();
 
-        showAlert('Curso cadastrado com sucesso.', '#02026C');
+        showAlert('Curso cadastrado com sucesso.', '#16a34a');
         return;
     }
 
@@ -601,12 +598,12 @@ document.addEventListener('submit', e => {
         );
 
         if (!course) {
-            showAlert('Selecione um curso válido.', '#dc2626');
+            showAlert('Selecione um curso válido.', "#F59E0B", "#f8a413");
             return;
         }
 
         if (!name) {
-            showAlert('Informe o nome da disciplina.', '#dc2626');
+            showAlert('Informe o nome da disciplina.', "#F59E0B", "#f8a413");
             return;
         }
 
@@ -618,8 +615,7 @@ document.addEventListener('submit', e => {
         if (duplicate) {
             showAlert(
                 'Esta disciplina já está cadastrada neste curso.',
-                '#dc2626'
-            );
+               "#F59E0B", "#f8a413");
             return;
         }
 
@@ -638,7 +634,7 @@ document.addEventListener('submit', e => {
         save(d);
         page();
 
-        showAlert('Disciplina cadastrada com sucesso.', '#02026C');
+        showAlert('Disciplina cadastrada com sucesso.', '#16a34a');
         return;
     }
 
@@ -660,17 +656,17 @@ document.addEventListener('submit', e => {
         );
 
         if (!course) {
-            showAlert('Selecione um curso válido.', '#dc2626');
+            showAlert('Selecione um curso válido.', "#F59E0B", "#f8a413");
             return;
         }
 
         if (!name) {
-            showAlert('Informe o nome da turma.', '#dc2626');
+            showAlert('Informe o nome da turma.', "#F59E0B", "#f8a413");
             return;
         }
 
         if (academicNameExists(d.classes, name)) {
-            showAlert('Esta turma já está cadastrada.', '#dc2626');
+            showAlert('Esta turma já está cadastrada.', "#F59E0B", "#f8a413");
             return;
         }
 
@@ -726,19 +722,19 @@ document.addEventListener('submit', e => {
         );
 
         if (!teacher) {
-            showAlert('Professor não encontrado.', '#dc2626');
+            showAlert('Professor não encontrado.', "#F59E0B", "#f8a413");
             return;
         }
 
         if (!classItem || !subject) {
-            showAlert('Selecione uma turma e uma disciplina válidas.', '#dc2626');
+            showAlert('Selecione uma turma e uma disciplina válidas.', "#F59E0B", "#f8a413");
             return;
         }
 
         if (String(classItem.courseId) !== String(subject.courseId)) {
             showAlert(
                 'A turma e a disciplina precisam pertencer ao mesmo curso.',
-                '#dc2626'
+                "#F59E0B", "#f8a413"
             );
             return;
         }
@@ -752,8 +748,7 @@ document.addEventListener('submit', e => {
         if (alreadyAssigned) {
             showAlert(
                 'Esta disciplina já está atribuída ao professor nesta turma.',
-                '#dc2626'
-            );
+                "#F59E0B", "#f8a413");
             return;
         }
 
@@ -990,7 +985,7 @@ window.editCourse = function(id) {
     );
 
     if (!course) {
-        showAlert('Curso não encontrado.', '#dc2626');
+        showAlert('Curso não encontrado.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1001,12 +996,12 @@ window.editCourse = function(id) {
     const name = normalizeAcademicName(newName);
 
     if (!name) {
-        showAlert('O nome do curso não pode ficar vazio.', '#dc2626');
+        showAlert('O nome do curso não pode ficar vazio.', "#F59E0B", "#f8a413");
         return;
     }
 
     if (academicNameExists(d.courses, name, id)) {
-        showAlert('Já existe um curso com esse nome.', '#dc2626');
+        showAlert('Já existe um curso com esse nome.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1047,7 +1042,7 @@ window.deleteCourse = function(id) {
     );
 
     if (!course) {
-        showAlert('Curso não encontrado.', '#dc2626');
+        showAlert('Curso não encontrado.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1066,8 +1061,7 @@ window.deleteCourse = function(id) {
     if (hasClasses || hasStudents || hasSubjects) {
         showAlert(
             'Não é possível excluir este curso enquanto houver disciplinas, turmas ou alunos vinculados.',
-            '#dc2626'
-        );
+            "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1105,7 +1099,7 @@ window.editSubject = function(id) {
     );
 
     if (!subject) {
-        showAlert('Disciplina não encontrada.', '#dc2626');
+        showAlert('Disciplina não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1119,7 +1113,7 @@ window.editSubject = function(id) {
     const name = normalizeAcademicName(newName);
 
     if (!name) {
-        showAlert('Informe um nome válido.', '#dc2626');
+        showAlert('Informe um nome válido.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1132,7 +1126,7 @@ window.editSubject = function(id) {
     if (duplicate) {
         showAlert(
             'Já existe uma disciplina com esse nome neste curso.',
-            '#dc2626'
+            "#F59E0B", "#f8a413"
         );
         return;
     }
@@ -1150,8 +1144,7 @@ window.editSubject = function(id) {
     if (hasFrequencyHistory) {
         showAlert(
             'Não é possível renomear esta disciplina porque existem registros de frequência associados a ela.',
-            '#dc2626'
-        );
+            "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1184,7 +1177,7 @@ window.deleteSubject = function(id) {
     );
 
     if (!subject) {
-        showAlert('Disciplina não encontrada.', '#dc2626');
+        showAlert('Disciplina não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1203,8 +1196,7 @@ window.deleteSubject = function(id) {
     if (hasFrequencyHistory) {
         showAlert(
             'Não é possível excluir a disciplina enquanto houver histórico de frequência nas turmas do curso.',
-            '#dc2626'
-        );
+            "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1242,7 +1234,7 @@ window.editClass = function(id) {
     );
 
     if (!classItem) {
-        showAlert('Turma não encontrada.', '#dc2626');
+        showAlert('Turma não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1265,7 +1257,7 @@ window.editClass = function(id) {
     const newCourse = d.courses[index];
 
     if (!newCourse) {
-        showAlert('Selecione um curso válido.', '#dc2626');
+        showAlert('Selecione um curso válido.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1286,7 +1278,7 @@ window.editClass = function(id) {
     if (students.length > 0) {
         showAlert(
             'Esta turma possui alunos vinculados. A transferência de curso precisa ser realizada pelo gerenciamento de alunos.',
-            '#dc2626'
+            "#F59E0B", "#f8a413"
         );
         return;
     }
@@ -1296,7 +1288,7 @@ window.editClass = function(id) {
     if (hasFrequencyHistory) {
         showAlert(
             'Não é possível transferir esta turma porque ela possui histórico de frequência.',
-            '#dc2626'
+            "#F59E0B", "#f8a413"
         );
         return;
     }
@@ -1329,7 +1321,7 @@ window.deleteClass = function(id) {
     );
 
     if (!classItem) {
-        showAlert('Turma não encontrada.', '#dc2626');
+        showAlert('Turma não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
@@ -1340,7 +1332,7 @@ window.deleteClass = function(id) {
     if (hasStudents) {
         showAlert(
             'Não é possível excluir uma turma que possui alunos vinculados.',
-            '#dc2626'
+            "#F59E0B", "#f8a413"
         );
         return;
     }
@@ -1350,7 +1342,7 @@ window.deleteClass = function(id) {
     if (hasFrequency) {
         showAlert(
             'Não é possível excluir esta turma porque ela possui histórico de frequência.',
-            '#dc2626'
+            "#F59E0B", "#f8a413"
         );
         return;
     }

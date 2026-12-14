@@ -49,6 +49,8 @@ function navFor(r, a) {
         ['inicio', 'Visão geral'],
         ['alunos', 'Cadastro de alunos'],
         ['indicadores', 'Indicadores acadêmicos'],
+        ['cursos', 'Cadastro de Turmas/Cursos'],
+        ['professores', 'Gerenciar Professores'],
         ['solicitacoes', 'Solicitações']
       ];
 
