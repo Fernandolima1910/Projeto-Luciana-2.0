@@ -3,7 +3,7 @@
  * Centraliza o localStorage, dados iniciais (mock) e variáveis de filtro das telas.
  */
 
-const KEY = 'edumanager_unificado_v1';
+const KEY = 'PRISMA_unificado_v1';
 
 // Atalho global para buscar elementos no DOM
 const $ = s => document.querySelector(s);
