@@ -17,6 +17,8 @@ function pageTitle(p) {
     turmas: 'Minhas turmas',
     notas: 'Lançamento de notas',
     frequencia: 'Controle de frequência',
+    'plano-curso': 'Plano de curso',
+    'plano-aula': 'Plano de aula',
     alunos: 'Cadastro de alunos',
     indicadores: 'Indicadores acadêmicos',
     solicitacoes: 'Solicitações de documentos'
@@ -43,7 +45,9 @@ function navFor(r, a) {
         ['inicio', 'Visão geral'],
         ['turmas', 'Minhas turmas'],
         ['notas', 'Lançamento de notas'],
-        ['frequencia', 'Frequência']
+        ['frequencia', 'Frequência'],
+        ['plano-curso', 'Plano de curso'],
+        ['plano-aula', 'Plano de aula']
       ]
     : [
         ['inicio', 'Visão geral'],

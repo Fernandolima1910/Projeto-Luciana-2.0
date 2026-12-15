@@ -77,7 +77,13 @@ const initial = {
   teacherAssignments: [],
   
   // Horários semanais definidos pela coordenação
-  timetable: []
+  timetable: [],
+
+  // Planos de curso cadastrados pelos professores
+  coursePlans: [],
+
+  // Planos de aula cadastrados pelos professores
+  lessonPlans: []
 };
 
 // Avaliações criadas por padrão para cada turma
@@ -94,6 +100,15 @@ let frequencySelectedSubject = '';
 let gradeSelectedCourse = '';
 let gradeSelectedClass = '';
 let gradeSelectedSubject = '';
+
+// Filtros da tela de planos de curso.
+let coursePlanSelectedCourse = '';
+let coursePlanSelectedClass = '';
+let coursePlanSelectedSubject = '';
+
+// Filtros da tela de planos de aula.
+let lessonPlanSelectedDate = '';
+let lessonPlanSelectedTimetable = '';
 
 // Filtros dos indicadores acadêmicos da coordenação.
 let coordSelectedCourse = '';
@@ -136,6 +151,8 @@ function data() {
   d.teachers = Array.isArray(d.teachers) ? d.teachers : [];
   d.teacherAssignments = Array.isArray(d.teacherAssignments) ? d.teacherAssignments : [];
   d.timetable = Array.isArray(d.timetable) ? d.timetable : [];
+  d.coursePlans = Array.isArray(d.coursePlans) ? d.coursePlans : [];
+  d.lessonPlans = Array.isArray(d.lessonPlans) ? d.lessonPlans : [];
   d.assessments = d.assessments || {};
 
   // Migra a conta antiga da professora Luciana
