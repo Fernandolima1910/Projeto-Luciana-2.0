@@ -4,6 +4,323 @@
  */
 
 function teacherPage(p, d) {
+  // PLANO DE AULA DO PROFESSOR
+  if (p === 'plano-aula') {
+
+      const session = JSON.parse(
+          sessionStorage.getItem('eduUser') || 'null'
+      );
+
+      const timetableEntries = (d.timetable || []).filter(entry =>
+          String(entry.teacherId) === String(session?.id)
+      );
+
+      const selectedEntry = timetableEntries.find(entry =>
+          String(entry.id) === String(lessonPlanSelectedTimetable)
+      );
+
+      // Busca o plano já salvo para a data e aula selecionadas.
+      const existingPlan = selectedEntry && lessonPlanSelectedDate
+          ? (d.lessonPlans || []).find(item =>
+              String(item.teacherId) === String(session?.id) &&
+              String(item.timetableId) === String(selectedEntry.id) &&
+              item.date === lessonPlanSelectedDate
+          )
+          : null;
+
+      const classItem = selectedEntry
+          ? d.classes.find(c => String(c.id) === String(selectedEntry.classId))
+          : null;
+
+      const subject = selectedEntry
+          ? d.subjects.find(s => String(s.id) === String(selectedEntry.subjectId))
+          : null;
+
+      return head(
+          'Plano de aula',
+          'Prepare e organize o conteúdo de cada encontro.'
+      ) + `
+
+      <div class="card">
+
+          <h3 class="section-title">Selecionar aula</h3>
+
+          <div class="form-grid">
+
+              <div class="field">
+                  <label for="lessonPlanDate">Data da aula</label>
+                  <input
+                      type="date"
+                      id="lessonPlanDate"
+                      value="${lessonPlanSelectedDate}"
+                      onchange="selectLessonPlanDate(this.value)"
+                      required
+                  >
+              </div>
+
+              <div class="field">
+                  <label for="lessonPlanTimetable">Aula da grade semanal</label>
+
+                  <select
+                      id="lessonPlanTimetable"
+                      onchange="selectLessonPlanTimetable(this.value)"
+                      required
+                  >
+                      <option value="">Selecione uma aula</option>
+
+                      ${timetableEntries.map(entry => {
+                          const classItem = d.classes.find(c =>
+                              String(c.id) === String(entry.classId)
+                          );
+
+                          const subject = d.subjects.find(s =>
+                              String(s.id) === String(entry.subjectId)
+                          );
+
+                          return `
+                              <option
+                                  value="${entry.id}"
+                                  ${String(entry.id) === String(lessonPlanSelectedTimetable) ? 'selected' : ''}
+                              >
+                                  ${entry.weekday} — ${entry.startTime} às ${entry.endTime}
+                                  | ${classItem?.name || 'Turma'}
+                                  | ${subject?.name || 'Disciplina'}
+                              </option>
+                          `;
+                      }).join('')}
+                  </select>
+              </div>
+
+          </div>
+
+          ${selectedEntry ? `
+              <div class="divider"></div>
+
+              <p><strong>Turma:</strong> ${classItem?.name || 'Não encontrada'}</p>
+              <p><strong>Disciplina:</strong> ${subject?.name || 'Não encontrada'}</p>
+              <p><strong>Horário:</strong> ${selectedEntry.startTime} às ${selectedEntry.endTime}</p>
+
+              <div class="divider"></div>
+
+              <h3 class="section-title">Conteúdo do plano de aula</h3>
+
+              <div class="field">
+                  <label for="lessonPlanTopic">Tema da aula</label>
+                  <input
+                      type="text"
+                      id="lessonPlanTopic"
+                      value="${existingPlan?.topic || ''}"
+                      placeholder="Tema principal da aula"
+                  >
+              </div>
+
+              <div class="field">
+                  <label for="lessonPlanObjectives">Objetivos</label>
+                  <textarea id="lessonPlanObjectives">${existingPlan?.objectives || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label for="lessonPlanContent">Conteúdo programático</label>
+                  <textarea id="lessonPlanContent">${existingPlan?.content || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label for="lessonPlanMethodology">Metodologia</label>
+                  <textarea id="lessonPlanMethodology">${existingPlan?.methodology || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label for="lessonPlanResources">Recursos didáticos</label>
+                  <textarea id="lessonPlanResources">${existingPlan?.resources || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label for="lessonPlanHomework">Atividades para casa</label>
+                  <textarea id="lessonPlanHomework">${existingPlan?.homework || ''}</textarea>
+              </div>
+
+              <button
+                  type="button"
+                  class="btn primary"
+                  onclick="saveLessonPlan()"
+              >
+                  Salvar plano de aula
+              </button>
+
+          ` : `
+              <p class="muted">
+                  Selecione uma aula da sua grade semanal para preencher o plano.
+              </p>
+          `}
+
+          ${timetableEntries.length ? '' : `
+              <p class="muted">
+                  Você ainda não possui horários cadastrados na grade semanal.
+                  Solicite à coordenação a organização da sua grade.
+              </p>
+          `}
+
+      </div>
+      `;
+  }
+
+  // GERENCIAMENTO DE PLANO DE CURSO
+  if (p === 'plano-curso') {
+
+      const session = JSON.parse(
+          sessionStorage.getItem('eduUser') || 'null'
+      );
+
+      const assignments = (d.teacherAssignments || []).filter(a =>
+          String(a.teacherId) === String(session?.id)
+      );
+
+      const assignedClassIds = new Set(
+          assignments.map(a => String(a.classId))
+      );
+
+      const courses = getAcademicCourses(d).filter(course =>
+          (d.classes || []).some(classItem =>
+              String(classItem.courseId) === String(course.id) &&
+              assignedClassIds.has(String(classItem.id))
+          )
+      );
+
+      const selectedCourse = courses.some(c =>
+          String(c.id) === String(coursePlanSelectedCourse)
+      ) ? coursePlanSelectedCourse : '';
+
+      const classes = getAcademicClasses(d, selectedCourse).filter(c =>
+          assignedClassIds.has(String(c.id))
+      );
+
+      const selectedClass = classes.some(c =>
+          String(c.id) === String(coursePlanSelectedClass)
+      ) ? coursePlanSelectedClass : '';
+
+      const subjects = getAcademicSubjects(d, selectedCourse).filter(subject =>
+          assignments.some(a =>
+              String(a.subjectId) === String(subject.id) &&
+              String(a.classId) === String(selectedClass)
+          )
+      );
+
+      const selectedSubject = subjects.some(s =>
+          String(s.id) === String(coursePlanSelectedSubject)
+      ) ? coursePlanSelectedSubject : '';
+
+      const plan = (d.coursePlans || []).find(item =>
+          String(item.teacherId) === String(session?.id) &&
+          String(item.classId) === String(selectedClass) &&
+          String(item.subjectId) === String(selectedSubject)
+      );
+
+      return head(
+          'Plano de curso',
+          'Elabore e organize o planejamento da disciplina.'
+      ) + `
+
+      <div class="card">
+
+          <div class="field">
+              <label>Curso</label>
+              <select id="coursePlanCourse"
+                  onchange="selectCoursePlanCourse(this.value)">
+                  <option value="">Selecione um curso</option>
+                  ${courses.map(c => `
+                      <option value="${c.id}" ${selectedCourse === c.id ? 'selected' : ''}>
+                          ${c.name}
+                      </option>
+                  `).join('')}
+              </select>
+          </div>
+
+          <div class="field">
+              <label>Turma</label>
+              <select id="coursePlanClass"
+                  onchange="selectCoursePlanClass(this.value)"
+                  ${!selectedCourse ? 'disabled' : ''}>
+                  <option value="">Selecione uma turma</option>
+                  ${classes.map(c => `
+                      <option value="${c.id}" ${selectedClass === c.id ? 'selected' : ''}>
+                          ${c.name}
+                      </option>
+                  `).join('')}
+              </select>
+          </div>
+
+          <div class="field">
+              <label>Disciplina</label>
+              <select id="coursePlanSubject"
+                  onchange="selectCoursePlanSubject(this.value)"
+                  ${!selectedClass ? 'disabled' : ''}>
+                  <option value="">Selecione uma disciplina</option>
+                  ${subjects.map(s => `
+                      <option value="${s.id}" ${selectedSubject === s.id ? 'selected' : ''}>
+                          ${s.name}
+                      </option>
+                  `).join('')}
+              </select>
+          </div>
+
+          ${selectedSubject ? `
+
+              <h3 class="section-title">
+                  ${plan ? 'Editar plano de curso' : 'Novo plano de curso'}
+              </h3>
+
+              <div class="field">
+                  <label>Ementa</label>
+                  <textarea id="coursePlanEmenta" rows="4">${plan?.ementa || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label>Objetivos</label>
+                  <textarea id="coursePlanObjectives" rows="4">${plan?.objectives || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label>Competências e habilidades</label>
+                  <textarea id="coursePlanSkills" rows="4">${plan?.skills || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label>Conteúdo programático</label>
+                  <textarea id="coursePlanContent" rows="5">${plan?.content || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label>Metodologia</label>
+                  <textarea id="coursePlanMethodology" rows="4">${plan?.methodology || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label>Recursos didáticos</label>
+                  <textarea id="coursePlanResources" rows="3">${plan?.resources || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label>Critérios e instrumentos de avaliação</label>
+                  <textarea id="coursePlanEvaluation" rows="4">${plan?.evaluation || ''}</textarea>
+              </div>
+
+              <div class="field">
+                  <label>Bibliografia</label>
+                  <textarea id="coursePlanBibliography" rows="4">${plan?.bibliography || ''}</textarea>
+              </div>
+
+              <button class="btn primary" onclick="saveCoursePlan()">
+                  Salvar plano de curso
+              </button>
+
+          ` : `
+              <p class="muted">
+                  Selecione o curso, a turma e a disciplina para elaborar o plano.
+              </p>
+          `}
+
+      </div>`;
+  }
   
   if (p === 'notas') {
 
@@ -576,69 +893,105 @@ function teacherPage(p, d) {
 
   if (p === 'turmas') {
 
-    return head(
-        'Minhas turmas',
-        'Turmas cadastradas e disciplinas vinculadas a cada curso.'
-    ) + `
+      const session = JSON.parse(
+          sessionStorage.getItem('eduUser') || 'null'
+      );
 
-    <div class="grid">
+      const teacherAssignments = (d.teacherAssignments || []).filter(a =>
+          String(a.teacherId) === String(session?.id)
+      );
 
-      ${(d.classes || []).map(classItem => {
+      return head(
+          'Minhas turmas',
+          'Turmas cadastradas e disciplinas vinculadas a cada curso.'
+      ) + `
 
-        const course = (d.courses || []).find(c =>
-          String(c.id) === String(classItem.courseId)
-        );
+      <div class="grid">
 
-        const subjects = (d.subjects || []).filter(s =>
-          String(s.courseId) === String(classItem.courseId)
-        );
+        ${(d.classes || []).filter(classItem =>
+            teacherAssignments.some(a =>
+                String(a.classId) === String(classItem.id)
+            )
+        ).map(classItem => {
 
-        const students = d.students.filter(s =>
-          s.class === classItem.name
-        );
+          const course = (d.courses || []).find(c =>
+            String(c.id) === String(classItem.courseId)
+          );
 
-        return `
-          <div class="card">
+          const subjects = (d.subjects || []).filter(s =>
+              String(s.courseId) === String(classItem.courseId) &&
+              teacherAssignments.some(a =>
+                  String(a.classId) === String(classItem.id) &&
+                  String(a.subjectId) === String(s.id)
+              )
+          );
 
-            <h3>${classItem.name}</h3>
+          const students = (d.students || []).filter(s =>
+            s.class === classItem.name
+          );
 
-            <p class="muted">
-              ${course ? course.name : 'Curso não encontrado'}
-            </p>
+          return `
+            <div class="card">
 
-            <p><b>Alunos:</b> ${students.length}</p>
+              <h3>${classItem.name}</h3>
 
-            <p><b>Disciplinas:</b></p>
+              <p class="muted">
+                ${course ? course.name : 'Curso não encontrado'}
+              </p>
 
-            ${subjects.length
-              ? `
-                <ul>
-                  ${subjects.map(s => `<li>${s.name}</li>`).join('')}
-                </ul>
-              `
-              : '<p class="muted">Nenhuma disciplina cadastrada.</p>'
-            }
+              <p><b>Alunos:</b> ${students.length}</p>
 
-            <div class="actions">
-              <a class="btn primary" href="#notas">
-                Lançar notas
-              </a>
+              <p><b>Disciplinas:</b></p>
 
-              <a class="btn outline" href="#frequencia">
-                Registrar frequência
-              </a>
+              ${subjects.length
+                ? `
+                  <ul>
+                    ${subjects.map(s => `<li>${s.name}</li>`).join('')}
+                  </ul>
+                `
+                : '<p class="muted">Nenhuma disciplina atribuída.</p>'
+              }
+
+              <div class="actions">
+                <a class="btn primary" href="#notas">
+                  Lançar notas
+                </a>
+
+                <a class="btn outline" href="#frequencia">
+                  Registrar frequência
+                </a>
+              </div>
+
             </div>
+          `;
 
+        }).join('') || `
+          <div class="card empty">
+            Nenhuma turma cadastrada.
           </div>
-        `;
+        `}
 
-      }).join('') || `
-        <div class="card empty">
-          Nenhuma turma cadastrada.
-        </div>
-      `}
+      </div>`;
+  }
 
-    </div>`;
+  if (p === 'comunicado') {
+    markAnnouncementsAsRead(
+  JSON.parse(sessionStorage.getItem('eduUser') || 'null'),
+  'professores'
+  );
+  return `
+  <div class="card">
+
+    <h2 class="section-title">Comunicados</h2>
+
+    <p class="section-subtitle">
+      Avisos publicados pela coordenação para professores.
+    </p>
+
+    ${renderAnnouncementsView(d, 'professores')}
+
+  </div>
+`;
   }
 
   // Tela padrão: #inicio
@@ -653,4 +1006,5 @@ function teacherPage(p, d) {
     <a class="btn outline" href="#notas">Lançar notas</a>
     <a class="btn outline" href="#frequencia">Frequência</a>
   </div>`;
+
 }

@@ -288,6 +288,26 @@ function studentPage(p, d, u) {
       `;
   }
 
+  if (p === 'comunicado') {
+      markAnnouncementsAsRead(
+  JSON.parse(sessionStorage.getItem('eduUser') || 'null'),
+  'alunos'
+);
+      return `
+  <div class="card">
+
+    <h2 class="section-title">Comunicados</h2>
+
+    <p class="section-subtitle">
+      Avisos publicados pela coordenação para alunos.
+    </p>
+
+    ${renderAnnouncementsView(d, 'alunos')}
+
+  </div>
+`;
+}
+
   if (p === 'notificacoes') {
     const notices = (d.notices || []).filter(n => String(n.studentId) === String(s.id));
     return head(

@@ -168,6 +168,20 @@ function deleteTeacherAssignment(assignmentId) {
 
     const assignment = d.teacherAssignments[assignmentIndex];
 
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.subjectId) === String(assignment.subjectId) &&
+        String(entry.teacherId) === String(assignment.teacherId) &&
+        String(entry.classId) === String(assignment.classId)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir esta atribuição enquanto houver horários vinculados a ela.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
     const teacher = d.teachers.find(t =>
         String(t.id) === String(assignment.teacherId)
     );
@@ -289,6 +303,18 @@ function deleteTeacher(teacherId) {
 
     if (!teacher) {
         showAlert('Professor não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.teacherId) === String(teacherId)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir este professor enquanto houver horários vinculados a ele.',
+            "#F59E0B", "#f8a413"
+        );
         return;
     }
 
@@ -776,6 +802,161 @@ document.addEventListener('submit', e => {
 
         return;
     }
+    
+    // Cadastro de horários da grade semanal.
+    if (e.target.id === 'timetableForm') {
+        e.preventDefault();
+
+        const session = JSON.parse(
+            sessionStorage.getItem('eduUser') || 'null'
+        );
+
+        if (!session || session.role !== 'coordenador') {
+            showAlert('Apenas a coordenação pode cadastrar horários.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const d = data();
+        const formData = new FormData(e.target);
+
+        const weekday = formData.get('weekday');
+        const assignmentId = formData.get('assignmentId');
+        const startTime = formData.get('startTime');
+        const endTime = formData.get('endTime');
+
+        const classId = timetableSelectedClass;
+
+        const classItem = (d.classes || []).find(c =>
+            String(c.id) === String(classId)
+        );
+
+        if (!classItem) {
+            showAlert('Turma não encontrada.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const assignment = (d.teacherAssignments || []).find(a =>
+            String(a.id) === String(assignmentId) &&
+            String(a.classId) === String(classItem.id)
+        );
+
+        if (!assignment) {
+            showAlert('Atribuição de disciplina inválida.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        if (!weekdays.includes(weekday)) {
+            showAlert('Selecione um dia válido.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        if (!startTime || !endTime || endTime <= startTime) {
+            showAlert('O horário de término deve ser posterior ao início.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const toMinutes = time => {
+            const [hours, minutes] = time.split(':').map(Number);
+            return hours * 60 + minutes;
+        };
+
+        const start = toMinutes(startTime);
+        const end = toMinutes(endTime);
+
+        const hasOverlap = entry => {
+            if (
+                entry.weekday !== weekday ||
+                !entry.startTime ||
+                !entry.endTime
+            ) {
+                return false;
+            }
+
+            return (
+                start < toMinutes(entry.endTime) &&
+                end > toMinutes(entry.startTime)
+            );
+        };
+
+        const editingId = e.target.dataset.editingId || '';
+
+        const classConflict = (d.timetable || []).some(entry =>
+            String(entry.id) !== String(editingId) &&
+            String(entry.classId) === String(classItem.id) &&
+            hasOverlap(entry)
+        );
+
+        if (classConflict) {
+            showAlert('Já existe uma aula nesse horário para esta turma.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const teacherConflict = (d.timetable || []).some(entry =>
+            String(entry.id) !== String(editingId) &&
+            String(entry.teacherId) === String(assignment.teacherId) &&
+            hasOverlap(entry)
+        );
+
+        if (teacherConflict) {
+            showAlert('Este professor já possui uma aula nesse horário.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        if (editingId) {
+            const entryIndex = d.timetable.findIndex(entry =>
+                String(entry.id) === String(editingId)
+            );
+
+            if (entryIndex === -1) {
+                showAlert('Horário não encontrado.', "#F59E0B", "#f8a413");
+                return;
+            }
+
+            d.timetable[entryIndex] = {
+                ...d.timetable[entryIndex],
+                subjectId: assignment.subjectId,
+                teacherId: assignment.teacherId,
+                weekday,
+                startTime,
+                endTime
+            };
+
+            registerAcademicAudit(
+                d,
+                'Edição de horário',
+                `Horário atualizado para ${classItem.name}: ${weekday}, ${startTime} às ${endTime}.`
+            );
+
+        } else {
+            d.timetable.push({
+                id: generateAcademicId('horario'),
+                classId: classItem.id,
+                subjectId: assignment.subjectId,
+                teacherId: assignment.teacherId,
+                weekday,
+                startTime,
+                endTime
+            });
+
+            registerAcademicAudit(
+                d,
+                'Cadastro de horário',
+                `Horário cadastrado para a turma ${classItem.name}: ${weekday}, ${startTime} às ${endTime}.`
+            );
+        }
+
+        save(d);
+        page();
+
+        showAlert(
+            editingId
+                ? 'Horário atualizado com sucesso.'
+                : 'Horário cadastrado com sucesso.',
+            '#16a34a'
+        );
+
+        return;
+    }
 });
 
 
@@ -976,56 +1157,131 @@ window.confirmDeleteStudent = function() {
 // EDIÇÃO DE CURSOS
 // ==========================================
 
+// ==========================================
+// CONTROLE DO MODAL ACADÊMICO (#cursos)
+// ==========================================
+
+let academicModalAction = null;
+
+function openAcademicModal({
+    title,
+    message = '',
+    inputLabel = '',
+    inputValue = '',
+    selectLabel = '',
+    selectOptions = null,
+    selectedValue = '',
+    confirmText = 'Confirmar',
+    confirmClass = 'btn primary',
+    onConfirm
+}) {
+    const modal = document.getElementById('academicModal');
+    if (!modal) return;
+
+    document.getElementById('academicModalTitle').textContent = title;
+
+    const msgEl = document.getElementById('academicModalMessage');
+    msgEl.textContent = message;
+    msgEl.style.display = message ? 'block' : 'none';
+
+    const inputWrap = document.getElementById('academicModalInputWrap');
+    const inputEl = document.getElementById('academicModalInput');
+    if (inputLabel) {
+        document.getElementById('academicModalInputLabel').textContent = inputLabel;
+        inputEl.value = inputValue;
+        inputWrap.style.display = 'block';
+    } else {
+        inputWrap.style.display = 'none';
+    }
+
+    const selectWrap = document.getElementById('academicModalSelectWrap');
+    const selectEl = document.getElementById('academicModalSelect');
+    if (selectLabel && Array.isArray(selectOptions)) {
+        document.getElementById('academicModalSelectLabel').textContent = selectLabel;
+        selectEl.innerHTML = selectOptions.map(opt =>
+            `<option value="${opt.value}" ${String(opt.value) === String(selectedValue) ? 'selected' : ''}>${opt.label}</option>`
+        ).join('');
+        selectWrap.style.display = 'block';
+    } else {
+        selectWrap.style.display = 'none';
+    }
+
+    const confirmBtn = document.getElementById('academicModalConfirmBtn');
+    confirmBtn.textContent = confirmText;
+    confirmBtn.className = confirmClass;
+
+    academicModalAction = onConfirm;
+    modal.style.display = 'flex';
+}
+
+window.closeAcademicModal = function() {
+    const modal = document.getElementById('academicModal');
+    if (modal) modal.style.display = 'none';
+    academicModalAction = null;
+};
+
+window.confirmAcademicModal = function() {
+    if (typeof academicModalAction === 'function') {
+        academicModalAction();
+    }
+};
+
+
+// ==========================================
+// EDIÇÃO DE CURSOS
+// ==========================================
+
 window.editCourse = function(id) {
-
     const d = data();
-
-    const course = d.courses.find(c =>
-        String(c.id) === String(id)
-    );
+    const course = d.courses.find(c => String(c.id) === String(id));
 
     if (!course) {
         showAlert('Curso não encontrado.', "#F59E0B", "#f8a413");
         return;
     }
 
-    const newName = prompt('Informe o novo nome do curso:', course.name);
+    openAcademicModal({
+        title: 'Editar curso',
+        inputLabel: 'Novo nome do curso',
+        inputValue: course.name,
+        confirmText: 'Salvar alterações',
+        confirmClass: 'btn primary',
+        onConfirm: () => {
+            const newName = document.getElementById('academicModalInput').value;
+            const name = normalizeAcademicName(newName);
 
-    if (newName === null) return;
+            if (!name) {
+                showAlert('O nome do curso não pode ficar vazio.', "#F59E0B", "#f8a413");
+                return;
+            }
 
-    const name = normalizeAcademicName(newName);
+            if (academicNameExists(d.courses, name, id)) {
+                showAlert('Já existe um curso com esse nome.', "#F59E0B", "#f8a413");
+                return;
+            }
 
-    if (!name) {
-        showAlert('O nome do curso não pode ficar vazio.', "#F59E0B", "#f8a413");
-        return;
-    }
+            const oldName = course.name;
+            course.name = name;
 
-    if (academicNameExists(d.courses, name, id)) {
-        showAlert('Já existe um curso com esse nome.', "#F59E0B", "#f8a413");
-        return;
-    }
+            d.students.forEach(student => {
+                if (student.course === oldName) {
+                    student.course = name;
+                }
+            });
 
-    const oldName = course.name;
+            registerAcademicAudit(
+                d,
+                'Edição de curso',
+                `O curso ${oldName} foi alterado para ${name}.`
+            );
 
-    course.name = name;
+            save(d);
+            closeAcademicModal();
+            page();
 
-    // Atualiza o curso dos alunos vinculados.
-    d.students.forEach(student => {
-        if (student.course === oldName) {
-            student.course = name;
+            showAlert('Curso atualizado com sucesso.', "#16a34a");
         }
     });
-
-    registerAcademicAudit(
-        d,
-        'Edição de curso',
-        `O curso ${oldName} foi alterado para ${name}.`
-    );
-
-    save(d);
-    page();
-
-    showAlert('Curso atualizado com sucesso.',  "#16a34a");
 };
 
 
@@ -1034,55 +1290,47 @@ window.editCourse = function(id) {
 // ==========================================
 
 window.deleteCourse = function(id) {
-
     const d = data();
-
-    const course = d.courses.find(c =>
-        String(c.id) === String(id)
-    );
+    const course = d.courses.find(c => String(c.id) === String(id));
 
     if (!course) {
         showAlert('Curso não encontrado.', "#F59E0B", "#f8a413");
         return;
     }
 
-    const hasClasses = d.classes.some(c =>
-        String(c.courseId) === String(id)
-    );
-
-    const hasStudents = d.students.some(s =>
-        s.course === course.name
-    );
-
-    const hasSubjects = d.subjects.some(s =>
-        String(s.courseId) === String(id)
-    );
+    const hasClasses = d.classes.some(c => String(c.courseId) === String(id));
+    const hasStudents = d.students.some(s => s.course === course.name);
+    const hasSubjects = d.subjects.some(s => String(s.courseId) === String(id));
 
     if (hasClasses || hasStudents || hasSubjects) {
         showAlert(
             'Não é possível excluir este curso enquanto houver disciplinas, turmas ou alunos vinculados.',
-            "#F59E0B", "#f8a413");
+            "#F59E0B", "#f8a413"
+        );
         return;
     }
 
-    if (!confirm(`Deseja realmente excluir o curso ${course.name}?`)) {
-        return;
-    }
+    openAcademicModal({
+        title: 'Excluir curso',
+        message: `Deseja realmente excluir o curso "${course.name}"?`,
+        confirmText: 'Confirmar exclusão',
+        confirmClass: 'btn danger',
+        onConfirm: () => {
+            d.courses = d.courses.filter(c => String(c.id) !== String(id));
 
-    d.courses = d.courses.filter(c =>
-        String(c.id) !== String(id)
-    );
+            registerAcademicAudit(
+                d,
+                'Exclusão de curso',
+                `O curso ${course.name} foi excluído.`
+            );
 
-    registerAcademicAudit(
-        d,
-        'Exclusão de curso',
-        `O curso ${course.name} foi excluído.`
-    );
+            save(d);
+            closeAcademicModal();
+            page();
 
-    save(d);
-    page();
-
-    showAlert('Curso excluído com sucesso.',  "#16a34a");
+            showAlert('Curso excluído com sucesso.', "#16a34a");
+        }
+    });
 };
 
 
@@ -1091,59 +1339,85 @@ window.deleteCourse = function(id) {
 // ==========================================
 
 window.editSubject = function(id) {
-
     const d = data();
-
-    const subject = d.subjects.find(s =>
-        String(s.id) === String(id)
-    );
+    const subject = d.subjects.find(s => String(s.id) === String(id));
 
     if (!subject) {
         showAlert('Disciplina não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
-    const newName = prompt(
-        'Informe o novo nome da disciplina:',
-        subject.name
+    openAcademicModal({
+        title: 'Editar disciplina',
+        inputLabel: 'Novo nome da disciplina',
+        inputValue: subject.name,
+        confirmText: 'Salvar alterações',
+        confirmClass: 'btn primary',
+        onConfirm: () => {
+            const newName = document.getElementById('academicModalInput').value;
+            const name = normalizeAcademicName(newName);
+
+            if (!name) {
+                showAlert('Informe um nome válido.', "#F59E0B", "#f8a413");
+                return;
+            }
+
+            const duplicate = d.subjects.some(s =>
+                String(s.id) !== String(id) &&
+                String(s.courseId) === String(subject.courseId) &&
+                s.name.toLowerCase() === name.toLowerCase()
+            );
+
+            if (duplicate) {
+                showAlert(
+                    'Já existe uma disciplina com esse nome neste curso.',
+                    "#F59E0B", "#f8a413"
+                );
+                return;
+            }
+
+            const courseClasses = d.classes
+                .filter(c => String(c.courseId) === String(subject.courseId))
+                .map(c => c.name);
+
+            const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(session =>
+                courseClasses.includes(session.class) &&
+                session.subject === subject.name
+            );
+
+            if (hasFrequencyHistory) {
+                showAlert(
+                    'Não é possível renomear esta disciplina porque existem registros de frequência associados a ela.',
+                    "#F59E0B", "#f8a413"
+                );
+                return;
+            }
+
+
+            registerAcademicAudit(
+                d,
+                'Edição de disciplina',
+                `A disciplina ${oldName} foi alterada para ${name}.`
+            );
+
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.subjectId) === String(subject.id)
     );
 
-    if (newName === null) return;
-
-    const name = normalizeAcademicName(newName);
-
-    if (!name) {
-        showAlert('Informe um nome válido.', "#F59E0B", "#f8a413");
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir esta disciplina enquanto houver horários vinculados a ela.',
+            "#F59E0B", "#f8a413");
         return;
     }
 
-    const duplicate = d.subjects.some(s =>
-        String(s.id) !== String(id) &&
-        String(s.courseId) === String(subject.courseId) &&
-        s.name.toLowerCase() === name.toLowerCase()
+    const hasAssignments = (d.teacherAssignments || []).some(assignment =>
+        String(assignment.subjectId) === String(subject.id)
     );
 
-    if (duplicate) {
+    if (hasAssignments) {
         showAlert(
-            'Já existe uma disciplina com esse nome neste curso.',
-            "#F59E0B", "#f8a413"
-        );
-        return;
-    }
-
-    // Verifica se a disciplina possui histórico de frequência.
-    const courseClasses = d.classes
-        .filter(c => String(c.courseId) === String(subject.courseId))
-        .map(c => c.name);
-
-    const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(session =>
-        courseClasses.includes(session.class) &&
-        session.subject === subject.name
-    );
-
-    if (hasFrequencyHistory) {
-        showAlert(
-            'Não é possível renomear esta disciplina porque existem registros de frequência associados a ela.',
+            'Não é possível excluir esta disciplina enquanto houver atribuições de professores vinculadas a ela.',
             "#F59E0B", "#f8a413");
         return;
     }
@@ -1151,16 +1425,13 @@ window.editSubject = function(id) {
     const oldName = subject.name;
     subject.name = name;
 
-    registerAcademicAudit(
-        d,
-        'Edição de disciplina',
-        `A disciplina ${oldName} foi alterada para ${name}.`
-    );
-
+    showAlert('Disciplina atualizada com sucesso.', "#16a34a");
     save(d);
-    page();
+            closeAcademicModal();
+            page();
 
-    showAlert('Disciplina atualizada com sucesso.',  "#16a34a");
+        }
+    });
 };
 
 
@@ -1169,25 +1440,18 @@ window.editSubject = function(id) {
 // ==========================================
 
 window.deleteSubject = function(id) {
-
     const d = data();
-
-    const subject = d.subjects.find(s =>
-        String(s.id) === String(id)
-    );
+    const subject = d.subjects.find(s => String(s.id) === String(id));
 
     if (!subject) {
         showAlert('Disciplina não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
-    // Identifica as turmas pertencentes ao curso da disciplina.
     const courseClasses = d.classes
         .filter(c => String(c.courseId) === String(subject.courseId))
         .map(c => c.name);
 
-    // Verifica se existe frequência registrada para essa disciplina
-    // em alguma turma pertencente ao curso.
     const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(session =>
         courseClasses.includes(session.class) &&
         session.subject === subject.name
@@ -1196,28 +1460,32 @@ window.deleteSubject = function(id) {
     if (hasFrequencyHistory) {
         showAlert(
             'Não é possível excluir a disciplina enquanto houver histórico de frequência nas turmas do curso.',
-            "#F59E0B", "#f8a413");
+            "#F59E0B", "#f8a413"
+        );
         return;
     }
 
-    if (!confirm(`Deseja excluir a disciplina ${subject.name}?`)) {
-        return;
-    }
+    openAcademicModal({
+        title: 'Excluir disciplina',
+        message: `Deseja realmente excluir a disciplina "${subject.name}"?`,
+        confirmText: 'Confirmar exclusão',
+        confirmClass: 'btn danger',
+        onConfirm: () => {
+            d.subjects = d.subjects.filter(s => String(s.id) !== String(id));
 
-    d.subjects = d.subjects.filter(s =>
-        String(s.id) !== String(id)
-    );
+            registerAcademicAudit(
+                d,
+                'Exclusão de disciplina',
+                `A disciplina ${subject.name} foi excluída.`
+            );
 
-    registerAcademicAudit(
-        d,
-        'Exclusão de disciplina',
-        `A disciplina ${subject.name} foi excluída.`
-    );
+            save(d);
+            closeAcademicModal();
+            page();
 
-    save(d);
-    page();
-
-    showAlert('Disciplina excluída com sucesso.',  "#16a34a");
+            showAlert('Disciplina excluída com sucesso.', "#16a34a");
+        }
+    });
 };
 
 
@@ -1226,68 +1494,100 @@ window.deleteSubject = function(id) {
 // ==========================================
 
 window.editClass = function(id) {
-
     const d = data();
-
-    const classItem = d.classes.find(c =>
-        String(c.id) === String(id)
-    );
+    const classItem = d.classes.find(c => String(c.id) === String(id));
 
     if (!classItem) {
         showAlert('Turma não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
-    const courseOptions = d.courses.map((course, index) =>
-        `${index + 1} - ${course.name}`
-    ).join('\n');
+    openAcademicModal({
+        title: `Editar turma (${classItem.name})`,
+        selectLabel: 'Novo curso da turma',
+        selectOptions: d.courses.map(course => ({
+            value: course.id,
+            label: course.name
+        })),
+        selectedValue: classItem.courseId,
+        confirmText: 'Salvar alterações',
+        confirmClass: 'btn primary',
+        onConfirm: () => {
+            const newCourseId = document.getElementById('academicModalSelect').value;
+            const newCourse = d.courses.find(c => String(c.id) === String(newCourseId));
 
-    const selected = prompt(
-        `Selecione o novo curso da turma:\n\n${courseOptions}\n\nDigite o número correspondente:`,
-        String(
-            d.courses.findIndex(c =>
-                String(c.id) === String(classItem.courseId)
-            ) + 1
-        )
-    );
+            if (!newCourse) {
+                showAlert('Selecione um curso válido.', "#F59E0B", "#f8a413");
+                return;
+            }
 
-    if (selected === null) return;
+            const oldCourse = d.courses.find(c => String(c.id) === String(classItem.courseId));
 
-    const index = Number(selected) - 1;
-    const newCourse = d.courses[index];
+            if (String(newCourse.id) === String(classItem.courseId)) {
+                closeAcademicModal();
+                return;
+            }
 
-    if (!newCourse) {
-        showAlert('Selecione um curso válido.', "#F59E0B", "#f8a413");
-        return;
-    }
+            const students = d.students.filter(s => String(s.class) === String(classItem.name));
+            if (students.length > 0) {
+                showAlert(
+                    'Esta turma possui alunos vinculados. A transferência de curso precisa ser realizada pelo gerenciamento de alunos.',
+                    "#F59E0B", "#f8a413"
+                );
+                return;
+            }
 
-    const oldCourse = d.courses.find(c =>
-        String(c.id) === String(classItem.courseId)
-    );
+            const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(
+                session => session.class === classItem.name
+            );
 
-    if (String(newCourse.id) === String(classItem.courseId)) {
-        return;
-    }
+            if (hasFrequencyHistory) {
+                showAlert(
+                    'Não é possível transferir esta turma porque ela possui histórico de frequência.',
+                    "#F59E0B", "#f8a413"
+                );
+                return;
+            }
 
-    // Impede mudar a turma de curso se isso deixar
-    // alunos com um curso incompatível.
-    const students = d.students.filter(s =>
-        String(s.class) === String(classItem.name)
-    );
+            classItem.courseId = newCourse.id;
 
-    if (students.length > 0) {
+            registerAcademicAudit(
+                d,
+                'Edição de turma',
+                `A turma ${classItem.name} foi transferida de ${oldCourse?.name || 'curso anterior'} para ${newCourse.name}.`
+            );
+
+            save(d);
+            closeAcademicModal();
+            page();
+        }})
+    if (hasFrequencyHistory) {
         showAlert(
-            'Esta turma possui alunos vinculados. A transferência de curso precisa ser realizada pelo gerenciamento de alunos.',
+            'Não é possível transferir esta turma porque ela possui histórico de frequência.',
             "#F59E0B", "#f8a413"
         );
         return;
     }
 
-    const hasFrequencyHistory = Object.values(d.frequencySessions || {}).some(session => session.class === classItem.name);
+    const hasAssignments = (d.teacherAssignments || []).some(assignment =>
+        String(assignment.classId) === String(classItem.id)
+    );
 
-    if (hasFrequencyHistory) {
+    if (hasAssignments) {
         showAlert(
-            'Não é possível transferir esta turma porque ela possui histórico de frequência.',
+            'Não é possível transferir esta turma enquanto houver atribuições de professores vinculadas a ela.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.classId) === String(classItem.id)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível transferir esta turma enquanto houver horários cadastrados para ela.',
             "#F59E0B", "#f8a413"
         );
         return;
@@ -1305,7 +1605,8 @@ window.editClass = function(id) {
     page();
 
     showAlert('Turma atualizada com sucesso.',  "#16a34a");
-};
+    }
+
 
 
 // ==========================================
@@ -1313,22 +1614,15 @@ window.editClass = function(id) {
 // ==========================================
 
 window.deleteClass = function(id) {
-
     const d = data();
-
-    const classItem = d.classes.find(c =>
-        String(c.id) === String(id)
-    );
+    const classItem = d.classes.find(c => String(c.id) === String(id));
 
     if (!classItem) {
         showAlert('Turma não encontrada.', "#F59E0B", "#f8a413");
         return;
     }
 
-    const hasStudents = d.students.some(s =>
-        String(s.class) === String(classItem.name)
-    );
-
+    const hasStudents = d.students.some(s => String(s.class) === String(classItem.name));
     if (hasStudents) {
         showAlert(
             'Não é possível excluir uma turma que possui alunos vinculados.',
@@ -1337,11 +1631,31 @@ window.deleteClass = function(id) {
         return;
     }
 
-    const hasFrequency = Object.values(d.frequencySessions || {}).some(session => session.class === classItem.name);
-
+    const hasFrequency = Object.values(d.frequencySessions || {}).some(
+        session => session.class === classItem.name
+    );
     if (hasFrequency) {
         showAlert(
             'Não é possível excluir esta turma porque ela possui histórico de frequência.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+    openAcademicModal({
+        title: 'Excluir turma',
+        message: `Deseja realmente excluir a turma "${classItem.name}"?`,
+        confirmText: 'Confirmar exclusão',
+        confirmClass: 'btn danger',
+        onConfirm: () => {
+            d.classes = d.classes.filter(c => String(c.id) !== String(id));
+            delete d.assessments[classItem.name];
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.classId) === String(classItem.id)
+    )}})
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir esta turma enquanto houver horários cadastrados para ela.',
             "#F59E0B", "#f8a413"
         );
         return;
@@ -1351,13 +1665,15 @@ window.deleteClass = function(id) {
         return;
     }
 
-    d.classes = d.classes.filter(c =>
-        String(c.id) !== String(id)
-    );
+            registerAcademicAudit(
+                d,
+                'Exclusão de turma',
+                `A turma ${classItem.name} foi excluída.`
+            );
 
-    // Remove as avaliações da turma somente após
-    // verificar que ela não possui alunos nem frequência.
-    delete d.assessments[classItem.name];
+            save(d);
+            closeAcademicModal();
+            page();
 
     registerAcademicAudit(
         d,
@@ -1369,4 +1685,293 @@ window.deleteClass = function(id) {
     page();
 
     showAlert('Turma excluída com sucesso.',  "#16a34a");
+};
+
+// Exclui um horário cadastrado na grade semanal.
+window.deleteTimetableEntry = function(id) {
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (!session || session.role !== 'coordenador') {
+        showAlert(
+            'Apenas a coordenação pode excluir horários.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    const d = data();
+
+    const entry = (d.timetable || []).find(item =>
+        String(item.id) === String(id)
+    );
+
+    if (!entry) {
+        showAlert('Horário não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    if (!confirm('Tem certeza de que deseja excluir este horário?')) {
+        return;
+    }
+
+    const classItem = (d.classes || []).find(c =>
+        String(c.id) === String(entry.classId)
+    );
+
+    const subject = (d.subjects || []).find(s =>
+        String(s.id) === String(entry.subjectId)
+    );
+
+    const teacher = (d.teachers || []).find(t =>
+        String(t.id) === String(entry.teacherId)
+    );
+
+    d.timetable = d.timetable.filter(item =>
+        String(item.id) !== String(id)
+    );
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de horário',
+        `Horário excluído: ${classItem?.name || 'Turma não encontrada'}, ${subject?.name || 'Disciplina não encontrada'}, ${entry.weekday}, ${entry.startTime} às ${entry.endTime}, professor ${teacher?.name || 'não encontrado'}.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Horário excluído com sucesso.', '#16a34a');
+};
+
+// Carrega os dados de um horário para edição.
+window.editTimetableEntry = function(id) {
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (!session || session.role !== 'coordenador') {
+        showAlert(
+            'Apenas a coordenação pode editar horários.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    const d = data();
+
+    const entry = (d.timetable || []).find(item =>
+        String(item.id) === String(id)
+    );
+
+    if (!entry) {
+        showAlert('Horário não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    timetableSelectedClass = entry.classId;
+
+    page();
+
+    const weekdayInput = document.querySelector('#timetableWeekday');
+    const assignmentInput = document.querySelector('#timetableAssignment');
+    const startInput = document.querySelector('#timetableStart');
+    const endInput = document.querySelector('#timetableEnd');
+    const form = document.querySelector('#timetableForm');
+
+    if (!form) return;
+
+    weekdayInput.value = entry.weekday;
+    assignmentInput.value = (d.teacherAssignments || []).find(a =>
+        String(a.classId) === String(entry.classId) &&
+        String(a.subjectId) === String(entry.subjectId) &&
+        String(a.teacherId) === String(entry.teacherId)
+    )?.id || '';
+
+    startInput.value = entry.startTime;
+    endInput.value = entry.endTime;
+
+    form.dataset.editingId = entry.id;
+
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    if (submitButton) {
+        submitButton.textContent = 'Salvar alterações';
+    }
+
+    form.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+    });
+};
+
+// Seleção de curso no plano de curso.
+window.selectCoursePlanCourse = function(value) {
+    coursePlanSelectedCourse = value;
+    coursePlanSelectedClass = '';
+    coursePlanSelectedSubject = '';
+    page();
+};
+
+// Seleção de turma no plano de curso.
+window.selectCoursePlanClass = function(value) {
+    coursePlanSelectedClass = value;
+    coursePlanSelectedSubject = '';
+    page();
+};
+
+// Seleção de disciplina no plano de curso.
+window.selectCoursePlanSubject = function(value) {
+    coursePlanSelectedSubject = value;
+    page();
+};
+
+// Salva o plano de curso.
+window.saveCoursePlan = function() {
+    const d = data();
+
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (session?.role !== 'professor') {
+        showAlert('Apenas professores podem salvar planos de curso.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const assignment = (d.teacherAssignments || []).find(a =>
+        String(a.teacherId) === String(session.id) &&
+        String(a.classId) === String(coursePlanSelectedClass) &&
+        String(a.subjectId) === String(coursePlanSelectedSubject)
+    );
+
+    if (!assignment) {
+        showAlert('Você não possui atribuição para esta disciplina e turma.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const fields = {
+        ementa: $('#coursePlanEmenta').value.trim(),
+        objectives: $('#coursePlanObjectives').value.trim(),
+        skills: $('#coursePlanSkills').value.trim(),
+        content: $('#coursePlanContent').value.trim(),
+        methodology: $('#coursePlanMethodology').value.trim(),
+        resources: $('#coursePlanResources').value.trim(),
+        evaluation: $('#coursePlanEvaluation').value.trim(),
+        bibliography: $('#coursePlanBibliography').value.trim()
+    };
+
+    if (!fields.ementa || !fields.objectives || !fields.content) {
+        showAlert('Preencha pelo menos a ementa, os objetivos e o conteúdo programático.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    let plan = (d.coursePlans || []).find(item =>
+        String(item.teacherId) === String(session.id) &&
+        String(item.classId) === String(coursePlanSelectedClass) &&
+        String(item.subjectId) === String(coursePlanSelectedSubject)
+    );
+
+    if (plan) {
+        Object.assign(plan, fields, {
+            updatedAt: new Date().toISOString()
+        });
+    } else {
+        d.coursePlans.push({
+            id: `plano-curso-${Date.now()}`,
+            teacherId: session.id,
+            classId: coursePlanSelectedClass,
+            subjectId: coursePlanSelectedSubject,
+            ...fields,
+            createdAt: new Date().toISOString()
+        });
+    }
+
+    save(d);
+    page();
+
+    showAlert('Plano de curso salvo com sucesso.', '#16a34a');
+};
+
+// Atualiza a data selecionada no plano de aula.
+window.selectLessonPlanDate = function(value) {
+    lessonPlanSelectedDate = value;
+    page();
+};
+
+// Atualiza o horário selecionado no plano de aula.
+window.selectLessonPlanTimetable = function(value) {
+    lessonPlanSelectedTimetable = value;
+    page();
+};
+
+// Salva o plano de aula do professor.
+window.saveLessonPlan = function() {
+    const d = data();
+
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (session?.role !== 'professor') {
+        showAlert('Apenas professores podem salvar planos de aula.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    if (!lessonPlanSelectedDate || !lessonPlanSelectedTimetable) {
+        showAlert('Selecione a data e a aula.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const timetable = (d.timetable || []).find(entry =>
+        String(entry.id) === String(lessonPlanSelectedTimetable) &&
+        String(entry.teacherId) === String(session.id)
+    );
+
+    if (!timetable) {
+        showAlert('Aula não encontrada na sua grade semanal.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const fields = {
+        topic: $('#lessonPlanTopic').value.trim(),
+        objectives: $('#lessonPlanObjectives').value.trim(),
+        content: $('#lessonPlanContent').value.trim(),
+        methodology: $('#lessonPlanMethodology').value.trim(),
+        resources: $('#lessonPlanResources').value.trim(),
+        homework: $('#lessonPlanHomework').value.trim()
+    };
+
+    if (!fields.topic || !fields.objectives || !fields.content) {
+        showAlert('Preencha o tema, os objetivos e o conteúdo da aula.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    let plan = (d.lessonPlans || []).find(item =>
+        String(item.teacherId) === String(session.id) &&
+        String(item.timetableId) === String(timetable.id) &&
+        String(item.date) === String(lessonPlanSelectedDate)
+    );
+
+    if (plan) {
+        Object.assign(plan, fields, {
+            updatedAt: new Date().toISOString()
+        });
+    } else {
+        d.lessonPlans.push({
+            id: `plano-aula-${Date.now()}`,
+            teacherId: session.id,
+            timetableId: timetable.id,
+            classId: timetable.classId,
+            subjectId: timetable.subjectId,
+            date: lessonPlanSelectedDate,
+            ...fields,
+            createdAt: new Date().toISOString()
+        });
+    }
+
+    save(d);
+    page();
+
+    showAlert('Plano de aula salvo com sucesso.', '#16a34a');
 };
