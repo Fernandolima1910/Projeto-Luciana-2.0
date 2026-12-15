@@ -168,6 +168,20 @@ function deleteTeacherAssignment(assignmentId) {
 
     const assignment = d.teacherAssignments[assignmentIndex];
 
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.subjectId) === String(assignment.subjectId) &&
+        String(entry.teacherId) === String(assignment.teacherId) &&
+        String(entry.classId) === String(assignment.classId)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir esta atribuição enquanto houver horários vinculados a ela.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
     const teacher = d.teachers.find(t =>
         String(t.id) === String(assignment.teacherId)
     );
@@ -289,6 +303,18 @@ function deleteTeacher(teacherId) {
 
     if (!teacher) {
         showAlert('Professor não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.teacherId) === String(teacherId)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir este professor enquanto houver horários vinculados a ele.',
+            "#F59E0B", "#f8a413"
+        );
         return;
     }
 
@@ -776,6 +802,161 @@ document.addEventListener('submit', e => {
 
         return;
     }
+    
+    // Cadastro de horários da grade semanal.
+    if (e.target.id === 'timetableForm') {
+        e.preventDefault();
+
+        const session = JSON.parse(
+            sessionStorage.getItem('eduUser') || 'null'
+        );
+
+        if (!session || session.role !== 'coordenador') {
+            showAlert('Apenas a coordenação pode cadastrar horários.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const d = data();
+        const formData = new FormData(e.target);
+
+        const weekday = formData.get('weekday');
+        const assignmentId = formData.get('assignmentId');
+        const startTime = formData.get('startTime');
+        const endTime = formData.get('endTime');
+
+        const classId = timetableSelectedClass;
+
+        const classItem = (d.classes || []).find(c =>
+            String(c.id) === String(classId)
+        );
+
+        if (!classItem) {
+            showAlert('Turma não encontrada.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const assignment = (d.teacherAssignments || []).find(a =>
+            String(a.id) === String(assignmentId) &&
+            String(a.classId) === String(classItem.id)
+        );
+
+        if (!assignment) {
+            showAlert('Atribuição de disciplina inválida.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        if (!weekdays.includes(weekday)) {
+            showAlert('Selecione um dia válido.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        if (!startTime || !endTime || endTime <= startTime) {
+            showAlert('O horário de término deve ser posterior ao início.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const toMinutes = time => {
+            const [hours, minutes] = time.split(':').map(Number);
+            return hours * 60 + minutes;
+        };
+
+        const start = toMinutes(startTime);
+        const end = toMinutes(endTime);
+
+        const hasOverlap = entry => {
+            if (
+                entry.weekday !== weekday ||
+                !entry.startTime ||
+                !entry.endTime
+            ) {
+                return false;
+            }
+
+            return (
+                start < toMinutes(entry.endTime) &&
+                end > toMinutes(entry.startTime)
+            );
+        };
+
+        const editingId = e.target.dataset.editingId || '';
+
+        const classConflict = (d.timetable || []).some(entry =>
+            String(entry.id) !== String(editingId) &&
+            String(entry.classId) === String(classItem.id) &&
+            hasOverlap(entry)
+        );
+
+        if (classConflict) {
+            showAlert('Já existe uma aula nesse horário para esta turma.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        const teacherConflict = (d.timetable || []).some(entry =>
+            String(entry.id) !== String(editingId) &&
+            String(entry.teacherId) === String(assignment.teacherId) &&
+            hasOverlap(entry)
+        );
+
+        if (teacherConflict) {
+            showAlert('Este professor já possui uma aula nesse horário.', "#F59E0B", "#f8a413");
+            return;
+        }
+
+        if (editingId) {
+            const entryIndex = d.timetable.findIndex(entry =>
+                String(entry.id) === String(editingId)
+            );
+
+            if (entryIndex === -1) {
+                showAlert('Horário não encontrado.', "#F59E0B", "#f8a413");
+                return;
+            }
+
+            d.timetable[entryIndex] = {
+                ...d.timetable[entryIndex],
+                subjectId: assignment.subjectId,
+                teacherId: assignment.teacherId,
+                weekday,
+                startTime,
+                endTime
+            };
+
+            registerAcademicAudit(
+                d,
+                'Edição de horário',
+                `Horário atualizado para ${classItem.name}: ${weekday}, ${startTime} às ${endTime}.`
+            );
+
+        } else {
+            d.timetable.push({
+                id: generateAcademicId('horario'),
+                classId: classItem.id,
+                subjectId: assignment.subjectId,
+                teacherId: assignment.teacherId,
+                weekday,
+                startTime,
+                endTime
+            });
+
+            registerAcademicAudit(
+                d,
+                'Cadastro de horário',
+                `Horário cadastrado para a turma ${classItem.name}: ${weekday}, ${startTime} às ${endTime}.`
+            );
+        }
+
+        save(d);
+        page();
+
+        showAlert(
+            editingId
+                ? 'Horário atualizado com sucesso.'
+                : 'Horário cadastrado com sucesso.',
+            '#16a34a'
+        );
+
+        return;
+    }
 });
 
 
@@ -1212,8 +1393,6 @@ window.editSubject = function(id) {
                 return;
             }
 
-            const oldName = subject.name;
-            subject.name = name;
 
             registerAcademicAudit(
                 d,
@@ -1221,11 +1400,36 @@ window.editSubject = function(id) {
                 `A disciplina ${oldName} foi alterada para ${name}.`
             );
 
-            save(d);
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.subjectId) === String(subject.id)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir esta disciplina enquanto houver horários vinculados a ela.',
+            "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const hasAssignments = (d.teacherAssignments || []).some(assignment =>
+        String(assignment.subjectId) === String(subject.id)
+    );
+
+    if (hasAssignments) {
+        showAlert(
+            'Não é possível excluir esta disciplina enquanto houver atribuições de professores vinculadas a ela.',
+            "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const oldName = subject.name;
+    subject.name = name;
+
+    showAlert('Disciplina atualizada com sucesso.', "#16a34a");
+    save(d);
             closeAcademicModal();
             page();
 
-            showAlert('Disciplina atualizada com sucesso.', "#16a34a");
         }
     });
 };
@@ -1356,11 +1560,53 @@ window.editClass = function(id) {
             save(d);
             closeAcademicModal();
             page();
+        }})
+    if (hasFrequencyHistory) {
+        showAlert(
+            'Não é possível transferir esta turma porque ela possui histórico de frequência.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
 
-            showAlert('Turma atualizada com sucesso.', "#16a34a");
-        }
-    });
-};
+    const hasAssignments = (d.teacherAssignments || []).some(assignment =>
+        String(assignment.classId) === String(classItem.id)
+    );
+
+    if (hasAssignments) {
+        showAlert(
+            'Não é possível transferir esta turma enquanto houver atribuições de professores vinculadas a ela.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.classId) === String(classItem.id)
+    );
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível transferir esta turma enquanto houver horários cadastrados para ela.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    classItem.courseId = newCourse.id;
+
+    registerAcademicAudit(
+        d,
+        'Edição de turma',
+        `A turma ${classItem.name} foi transferida de ${oldCourse?.name || 'curso anterior'} para ${newCourse.name}.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Turma atualizada com sucesso.',  "#16a34a");
+    }
+
 
 
 // ==========================================
@@ -1395,7 +1641,6 @@ window.deleteClass = function(id) {
         );
         return;
     }
-
     openAcademicModal({
         title: 'Excluir turma',
         message: `Deseja realmente excluir a turma "${classItem.name}"?`,
@@ -1404,6 +1649,21 @@ window.deleteClass = function(id) {
         onConfirm: () => {
             d.classes = d.classes.filter(c => String(c.id) !== String(id));
             delete d.assessments[classItem.name];
+    const hasTimetable = (d.timetable || []).some(entry =>
+        String(entry.classId) === String(classItem.id)
+    )}})
+
+    if (hasTimetable) {
+        showAlert(
+            'Não é possível excluir esta turma enquanto houver horários cadastrados para ela.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    if (!confirm(`Deseja excluir a turma ${classItem.name}?`)) {
+        return;
+    }
 
             registerAcademicAudit(
                 d,
@@ -1415,7 +1675,303 @@ window.deleteClass = function(id) {
             closeAcademicModal();
             page();
 
-            showAlert('Turma excluída com sucesso.', "#16a34a");
-        }
+    registerAcademicAudit(
+        d,
+        'Exclusão de turma',
+        `A turma ${classItem.name} foi excluída.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Turma excluída com sucesso.',  "#16a34a");
+};
+
+// Exclui um horário cadastrado na grade semanal.
+window.deleteTimetableEntry = function(id) {
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (!session || session.role !== 'coordenador') {
+        showAlert(
+            'Apenas a coordenação pode excluir horários.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    const d = data();
+
+    const entry = (d.timetable || []).find(item =>
+        String(item.id) === String(id)
+    );
+
+    if (!entry) {
+        showAlert('Horário não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    if (!confirm('Tem certeza de que deseja excluir este horário?')) {
+        return;
+    }
+
+    const classItem = (d.classes || []).find(c =>
+        String(c.id) === String(entry.classId)
+    );
+
+    const subject = (d.subjects || []).find(s =>
+        String(s.id) === String(entry.subjectId)
+    );
+
+    const teacher = (d.teachers || []).find(t =>
+        String(t.id) === String(entry.teacherId)
+    );
+
+    d.timetable = d.timetable.filter(item =>
+        String(item.id) !== String(id)
+    );
+
+    registerAcademicAudit(
+        d,
+        'Exclusão de horário',
+        `Horário excluído: ${classItem?.name || 'Turma não encontrada'}, ${subject?.name || 'Disciplina não encontrada'}, ${entry.weekday}, ${entry.startTime} às ${entry.endTime}, professor ${teacher?.name || 'não encontrado'}.`
+    );
+
+    save(d);
+    page();
+
+    showAlert('Horário excluído com sucesso.', '#16a34a');
+};
+
+// Carrega os dados de um horário para edição.
+window.editTimetableEntry = function(id) {
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (!session || session.role !== 'coordenador') {
+        showAlert(
+            'Apenas a coordenação pode editar horários.',
+            "#F59E0B", "#f8a413"
+        );
+        return;
+    }
+
+    const d = data();
+
+    const entry = (d.timetable || []).find(item =>
+        String(item.id) === String(id)
+    );
+
+    if (!entry) {
+        showAlert('Horário não encontrado.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    timetableSelectedClass = entry.classId;
+
+    page();
+
+    const weekdayInput = document.querySelector('#timetableWeekday');
+    const assignmentInput = document.querySelector('#timetableAssignment');
+    const startInput = document.querySelector('#timetableStart');
+    const endInput = document.querySelector('#timetableEnd');
+    const form = document.querySelector('#timetableForm');
+
+    if (!form) return;
+
+    weekdayInput.value = entry.weekday;
+    assignmentInput.value = (d.teacherAssignments || []).find(a =>
+        String(a.classId) === String(entry.classId) &&
+        String(a.subjectId) === String(entry.subjectId) &&
+        String(a.teacherId) === String(entry.teacherId)
+    )?.id || '';
+
+    startInput.value = entry.startTime;
+    endInput.value = entry.endTime;
+
+    form.dataset.editingId = entry.id;
+
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    if (submitButton) {
+        submitButton.textContent = 'Salvar alterações';
+    }
+
+    form.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
     });
+};
+
+// Seleção de curso no plano de curso.
+window.selectCoursePlanCourse = function(value) {
+    coursePlanSelectedCourse = value;
+    coursePlanSelectedClass = '';
+    coursePlanSelectedSubject = '';
+    page();
+};
+
+// Seleção de turma no plano de curso.
+window.selectCoursePlanClass = function(value) {
+    coursePlanSelectedClass = value;
+    coursePlanSelectedSubject = '';
+    page();
+};
+
+// Seleção de disciplina no plano de curso.
+window.selectCoursePlanSubject = function(value) {
+    coursePlanSelectedSubject = value;
+    page();
+};
+
+// Salva o plano de curso.
+window.saveCoursePlan = function() {
+    const d = data();
+
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (session?.role !== 'professor') {
+        showAlert('Apenas professores podem salvar planos de curso.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const assignment = (d.teacherAssignments || []).find(a =>
+        String(a.teacherId) === String(session.id) &&
+        String(a.classId) === String(coursePlanSelectedClass) &&
+        String(a.subjectId) === String(coursePlanSelectedSubject)
+    );
+
+    if (!assignment) {
+        showAlert('Você não possui atribuição para esta disciplina e turma.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const fields = {
+        ementa: $('#coursePlanEmenta').value.trim(),
+        objectives: $('#coursePlanObjectives').value.trim(),
+        skills: $('#coursePlanSkills').value.trim(),
+        content: $('#coursePlanContent').value.trim(),
+        methodology: $('#coursePlanMethodology').value.trim(),
+        resources: $('#coursePlanResources').value.trim(),
+        evaluation: $('#coursePlanEvaluation').value.trim(),
+        bibliography: $('#coursePlanBibliography').value.trim()
+    };
+
+    if (!fields.ementa || !fields.objectives || !fields.content) {
+        showAlert('Preencha pelo menos a ementa, os objetivos e o conteúdo programático.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    let plan = (d.coursePlans || []).find(item =>
+        String(item.teacherId) === String(session.id) &&
+        String(item.classId) === String(coursePlanSelectedClass) &&
+        String(item.subjectId) === String(coursePlanSelectedSubject)
+    );
+
+    if (plan) {
+        Object.assign(plan, fields, {
+            updatedAt: new Date().toISOString()
+        });
+    } else {
+        d.coursePlans.push({
+            id: `plano-curso-${Date.now()}`,
+            teacherId: session.id,
+            classId: coursePlanSelectedClass,
+            subjectId: coursePlanSelectedSubject,
+            ...fields,
+            createdAt: new Date().toISOString()
+        });
+    }
+
+    save(d);
+    page();
+
+    showAlert('Plano de curso salvo com sucesso.', '#16a34a');
+};
+
+// Atualiza a data selecionada no plano de aula.
+window.selectLessonPlanDate = function(value) {
+    lessonPlanSelectedDate = value;
+    page();
+};
+
+// Atualiza o horário selecionado no plano de aula.
+window.selectLessonPlanTimetable = function(value) {
+    lessonPlanSelectedTimetable = value;
+    page();
+};
+
+// Salva o plano de aula do professor.
+window.saveLessonPlan = function() {
+    const d = data();
+
+    const session = JSON.parse(
+        sessionStorage.getItem('eduUser') || 'null'
+    );
+
+    if (session?.role !== 'professor') {
+        showAlert('Apenas professores podem salvar planos de aula.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    if (!lessonPlanSelectedDate || !lessonPlanSelectedTimetable) {
+        showAlert('Selecione a data e a aula.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const timetable = (d.timetable || []).find(entry =>
+        String(entry.id) === String(lessonPlanSelectedTimetable) &&
+        String(entry.teacherId) === String(session.id)
+    );
+
+    if (!timetable) {
+        showAlert('Aula não encontrada na sua grade semanal.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    const fields = {
+        topic: $('#lessonPlanTopic').value.trim(),
+        objectives: $('#lessonPlanObjectives').value.trim(),
+        content: $('#lessonPlanContent').value.trim(),
+        methodology: $('#lessonPlanMethodology').value.trim(),
+        resources: $('#lessonPlanResources').value.trim(),
+        homework: $('#lessonPlanHomework').value.trim()
+    };
+
+    if (!fields.topic || !fields.objectives || !fields.content) {
+        showAlert('Preencha o tema, os objetivos e o conteúdo da aula.', "#F59E0B", "#f8a413");
+        return;
+    }
+
+    let plan = (d.lessonPlans || []).find(item =>
+        String(item.teacherId) === String(session.id) &&
+        String(item.timetableId) === String(timetable.id) &&
+        String(item.date) === String(lessonPlanSelectedDate)
+    );
+
+    if (plan) {
+        Object.assign(plan, fields, {
+            updatedAt: new Date().toISOString()
+        });
+    } else {
+        d.lessonPlans.push({
+            id: `plano-aula-${Date.now()}`,
+            teacherId: session.id,
+            timetableId: timetable.id,
+            classId: timetable.classId,
+            subjectId: timetable.subjectId,
+            date: lessonPlanSelectedDate,
+            ...fields,
+            createdAt: new Date().toISOString()
+        });
+    }
+
+    save(d);
+    page();
+
+    showAlert('Plano de aula salvo com sucesso.', '#16a34a');
 };
