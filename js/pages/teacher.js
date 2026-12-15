@@ -893,70 +893,87 @@ function teacherPage(p, d) {
 
   if (p === 'turmas') {
 
-    return head(
-        'Minhas turmas',
-        'Turmas cadastradas e disciplinas vinculadas a cada curso.'
-    ) + `
+      const session = JSON.parse(
+          sessionStorage.getItem('eduUser') || 'null'
+      );
 
-    <div class="grid">
+      const teacherAssignments = (d.teacherAssignments || []).filter(a =>
+          String(a.teacherId) === String(session?.id)
+      );
 
-      ${(d.classes || []).map(classItem => {
+      return head(
+          'Minhas turmas',
+          'Turmas cadastradas e disciplinas vinculadas a cada curso.'
+      ) + `
 
-        const course = (d.courses || []).find(c =>
-          String(c.id) === String(classItem.courseId)
-        );
+      <div class="grid">
 
-        const subjects = (d.subjects || []).filter(s =>
-          String(s.courseId) === String(classItem.courseId)
-        );
+        ${(d.classes || []).filter(classItem =>
+            teacherAssignments.some(a =>
+                String(a.classId) === String(classItem.id)
+            )
+        ).map(classItem => {
 
-        const students = d.students.filter(s =>
-          s.class === classItem.name
-        );
+          const course = (d.courses || []).find(c =>
+            String(c.id) === String(classItem.courseId)
+          );
 
-        return `
-          <div class="card">
+          const subjects = (d.subjects || []).filter(s =>
+              String(s.courseId) === String(classItem.courseId) &&
+              teacherAssignments.some(a =>
+                  String(a.classId) === String(classItem.id) &&
+                  String(a.subjectId) === String(s.id)
+              )
+          );
 
-            <h3>${classItem.name}</h3>
+          const students = (d.students || []).filter(s =>
+            s.class === classItem.name
+          );
 
-            <p class="muted">
-              ${course ? course.name : 'Curso não encontrado'}
-            </p>
+          return `
+            <div class="card">
 
-            <p><b>Alunos:</b> ${students.length}</p>
+              <h3>${classItem.name}</h3>
 
-            <p><b>Disciplinas:</b></p>
+              <p class="muted">
+                ${course ? course.name : 'Curso não encontrado'}
+              </p>
 
-            ${subjects.length
-              ? `
-                <ul>
-                  ${subjects.map(s => `<li>${s.name}</li>`).join('')}
-                </ul>
-              `
-              : '<p class="muted">Nenhuma disciplina cadastrada.</p>'
-            }
+              <p><b>Alunos:</b> ${students.length}</p>
 
-            <div class="actions">
-              <a class="btn primary" href="#notas">
-                Lançar notas
-              </a>
+              <p><b>Disciplinas:</b></p>
 
-              <a class="btn outline" href="#frequencia">
-                Registrar frequência
-              </a>
+              ${subjects.length
+                ? `
+                  <ul>
+                    ${subjects.map(s => `<li>${s.name}</li>`).join('')}
+                  </ul>
+                `
+                : '<p class="muted">Nenhuma disciplina atribuída.</p>'
+              }
+
+              <div class="actions">
+                <a class="btn primary" href="#notas">
+                  Lançar notas
+                </a>
+
+                <a class="btn outline" href="#frequencia">
+                  Registrar frequência
+                </a>
+              </div>
+
             </div>
+          `;
 
+        }).join('') || `
+          <div class="card empty">
+            Nenhuma turma cadastrada.
           </div>
-        `;
+        `}
 
-      }).join('') || `
-        <div class="card empty">
-          Nenhuma turma cadastrada.
-        </div>
-      `}
-
-    </div>`;
+      </div>`;
   }
+
   if (p === 'comunicado') {
     markAnnouncementsAsRead(
   JSON.parse(sessionStorage.getItem('eduUser') || 'null'),
@@ -975,7 +992,8 @@ function teacherPage(p, d) {
 
   </div>
 `;
- }
+  }
+
   // Tela padrão: #inicio
   return head('Painel do professor', 'Gerencie turmas, notas e frequência.') + `
   <div class="grid">
