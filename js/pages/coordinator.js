@@ -567,7 +567,32 @@ function coordPage(p, d) {
       </div>
 
     </div>
+    <!-- MODAL ÚNICO DE EDIÇÃO E EXCLUSÃO (CURSOS, DISCIPLINAS E TURMAS) -->
+        <div class="modal-overlay" id="academicModal" style="display:none;">
+          <div class="modal-card">
+            <div class="modal-header">
+              <h3 id="academicModalTitle">Ação</h3>
+              <button type="button" class="modal-close" onclick="closeAcademicModal()">×</button>
+            </div>
 
+            <p id="academicModalMessage" style="display:none;"></p>
+
+            <div class="field" id="academicModalInputWrap" style="display:none;">
+              <label id="academicModalInputLabel" for="academicModalInput"></label>
+              <input type="text" id="academicModalInput">
+            </div>
+
+            <div class="field" id="academicModalSelectWrap" style="display:none;">
+              <label id="academicModalSelectLabel" for="academicModalSelect"></label>
+              <select id="academicModalSelect"></select>
+            </div>
+
+            <div class="modal-actions">
+              <button type="button" class="btn outline" onclick="closeAcademicModal()">Cancelar</button>
+              <button type="button" id="academicModalConfirmBtn" class="btn primary" onclick="confirmAcademicModal()">Confirmar</button>
+            </div>
+          </div>
+        </div>
     `;
   }
 
