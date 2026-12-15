@@ -22,7 +22,7 @@ function pageTitle(p) {
     alunos: 'Cadastro de alunos',
     indicadores: 'Indicadores acadêmicos',
     solicitacoes: 'Solicitações de documentos'
-  })[p] || 'EduManager';
+  })[p] || 'PRISMA ';
 }
 
 
@@ -81,7 +81,7 @@ function shell(user, active, content) {
       <div>
         <div class="side-brand">
           <span class="brand-mark">E</span>
-          EduManager
+          PRISMA 
         </div>
         <div class="nav-title">MENU PRINCIPAL</div>
         <nav class="nav">${navFor(user.role, active)}</nav>
@@ -97,7 +97,7 @@ function shell(user, active, content) {
           <button class="btn outline mobile-menu" onclick="document.querySelector('#sidebar').classList.toggle('open')">☰</button>
           <b>${pageTitle(active)}</b>
         </div>
-        <span>EduManager • Ambiente demonstrativo</span>
+        <span>PRISMA  • Ambiente demonstrativo</span>
       </header>
       <section class="content">
         ${content}
